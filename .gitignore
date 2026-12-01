@@ -61,7 +61,6 @@ db/*.db-wal
 db/*.db-shm
 # Archivos de proceso / PID
 *.pid
-.zscripts/dev.pid
 # Logs de mini-services
 mini-services/*/service.log
 mini-services/*/*.log
@@ -79,7 +78,6 @@ tests/
 *.db-wal
 *.db-shm
 examples/
-.zscripts/
 download/
 Caddyfile
 mini-services/
