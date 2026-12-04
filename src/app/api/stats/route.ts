@@ -1,32 +1,24 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
-
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET() {
-
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
-  const whereHoy = { verificationStatus: 'verified' as const, createdAt: { gte: hoy } };
-  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const w = { verificationStatus: 'verified' as const, createdAt: { gte: hoy } };
 
-  // Todas las queries en paralelo (mucho más rápido)
-  const [
-    total, bySource, byCategory, bySeverity, byStatus,
-    byTide, byCommune, byVerification, activeLast24h, highSeverity,
-    fichasCount, fichasAbiertas, lastAlertAt
-  ] = await Promise.all([
-    db.alert.count({ where: whereHoy }),
-    db.alert.groupBy({ by: ['source'], _count: true, where: whereHoy }),
-    db.alert.groupBy({ by: ['category'], _count: true, where: whereHoy }),
-    db.alert.groupBy({ by: ['severity'], _count: true, where: whereHoy }),
-    db.alert.groupBy({ by: ['status'], _count: true, where: whereHoy }),
-    db.alert.groupBy({ by: ['tideLevel'], _count: true, where: { ...whereHoy, tideLevel: { not: null } } }),
-    db.alert.groupBy({ by: ['commune'], _count: true, where: whereHoy }),
-    db.alert.groupBy({ by: ['verificationStatus'], _count: true, where: whereHoy }),
-    db.alert.count({ where: { createdAt: { gte: since24h }, status: { in: ['ACTIVA', 'EN_CURSO'] }, verificationStatus: 'verified' } }),
+  const [total, bySource, byCategory, bySeverity, byStatus, byTide, byCommune, byVerification, activeLast24h, highSeverity, fichasCount, fichasAbiertas, lastAlertAt] = await Promise.all([
+    db.alert.count({ where: w }),
+    db.alert.groupBy({ by: ['source'], _count: true, where: w }),
+    db.alert.groupBy({ by: ['category'], _count: true, where: w }),
+    db.alert.groupBy({ by: ['severity'], _count: true, where: w }),
+    db.alert.groupBy({ by: ['status'], _count: true, where: w }),
+    db.alert.groupBy({ by: ['tideLevel'], _count: true, where: { ...w, tideLevel: { not: null } } }),
+    db.alert.groupBy({ by: ['commune'], _count: true, where: w }),
+    db.alert.groupBy({ by: ['verificationStatus'], _count: true, where: w }),
+    db.alert.count({ where: { createdAt: { gte: new Date(Date.now() - 86400000) }, status: { in: ['ACTIVA', 'EN_CURSO'] }, verificationStatus: 'verified' } }),
     db.alert.count({ where: { severity: { in: ['EMERGENCIA', 'CATASTROFE'] }, verificationStatus: 'verified', createdAt: { gte: hoy } } }),
     db.fibFicha.count(),
     db.fibFicha.count({ where: { status: 'ABIERTA' } }),
