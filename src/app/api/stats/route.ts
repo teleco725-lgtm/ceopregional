@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getCached, setCached } from '@/lib/cache';
+
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const cached = getCached("stats");
-  if (cached) return NextResponse.json(cached);
 
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -35,7 +33,7 @@ export async function GET() {
     db.alert.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
   ]);
 
-  const response = {
+  return NextResponse.json({
     total,
     bySource: bySource.map((s: any) => ({ source: s.source, count: s._count })),
     byCategory: byCategory.map((s: any) => ({ category: s.category, count: s._count })),
@@ -49,7 +47,5 @@ export async function GET() {
     fichasCount,
     fichasAbiertas,
     lastAlertAt: lastAlertAt?.createdAt ?? null,
-  };
-  setCached("stats", response, 15000);
-  return NextResponse.json(response);
+  });
 }

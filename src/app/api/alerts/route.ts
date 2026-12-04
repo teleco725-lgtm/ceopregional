@@ -6,8 +6,8 @@ import { safeError, validateAlertInput, auditLog } from '@/lib/security';
 // GET /api/alerts
 // Filtros: source, category, severity, status, commune, sector, tideLevel, since, q, limit
 export async function GET(req: Request) {
-  const url = new URL(req.url).pathname + new URL(req.url).search;
-  const cached = getCached("alerts:" + url);
+  const cacheKey = new URL(req.url).pathname + new URL(req.url).search;
+  const cached = getCached("alerts:" + cacheKey);
   if (cached) return NextResponse.json(cached);
 
   const url = new URL(req.url);
