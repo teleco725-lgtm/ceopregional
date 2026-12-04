@@ -8,10 +8,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAlerts } from '@/components/alert-context';
 import { AlertCard } from '@/components/alert-card';
 import { StatsCards } from '@/components/stats-cards';
-import { ChartsBlock } from '@/components/charts-block';
-import { SourceStatusPanel } from '@/components/source-status-panel';
-import { RegionalFilterConsole } from '@/components/regional-filter-console';
-import { ActiveIncidentsWidget } from '@/components/active-incidents-widget';
+const ChartsBlock = dynamic(() => import('@/components/charts-block').then(m => m.ChartsBlock), { loading: () => null })
+const SourceStatusPanel = dynamic(() => import('@/components/source-status-panel').then(m => m.SourceStatusPanel), { loading: () => null })
+const RegionalFilterConsole = dynamic(() => import('@/components/regional-filter-console').then(m => m.RegionalFilterConsole), { loading: () => null })
+const ActiveIncidentsWidget = dynamic(() => import('@/components/active-incidents-widget').then(m => m.ActiveIncidentsWidget), { loading: () => null })
 import dynamic from 'next/dynamic';
 import { Loader2, MapPin } from 'lucide-react';
 
@@ -39,7 +39,7 @@ export function DashboardSection({ onGoTo }: { onGoTo: (s: SectionKey) => void }
     if (loadedHistory) return;
     void (async () => {
       try {
-        const r = await fetch('/api/alerts?limit=80');
+        const r = await fetch('/api/alerts?limit=20');
         if (r.ok) {
           const j = await r.json();
           if (Array.isArray(j.alerts)) addHistoricalAlerts(j.alerts);
