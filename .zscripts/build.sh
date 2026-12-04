@@ -1,4 +1,5 @@
 #!/bin/bash
 cd /home/z/my-project
-bunx prisma generate
-bun run build
+export PATH="$PWD/node_modules/.bin:$PATH"
+prisma generate
+next build

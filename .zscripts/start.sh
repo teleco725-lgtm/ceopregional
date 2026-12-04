@@ -1,7 +1,8 @@
 #!/bin/bash
 cd /home/z/my-project
+export PATH="$PWD/node_modules/.bin:$PATH"
 pkill -f "next-server" 2>/dev/null
 sleep 2
-bunx prisma generate
-bun run build
-exec next start -p 3000
+prisma generate
+next build
+next start -p 3000
