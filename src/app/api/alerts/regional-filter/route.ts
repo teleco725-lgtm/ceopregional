@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getCached, setCached } from '@/lib/cache';
 import { isAlertVigente, getProvince, PROVINCES } from '@/lib/province-mapping';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,9 @@ export const runtime = 'nodejs';
 // Devuelve la consola de filtraje regional: qué alertas están vigentes (de hoy + TTL)
 // y cuáles se purgarían, agrupado por provincia. Replica la lógica del COER.
 export async function GET() {
+  const cached = getCached("regional-filter");
+  if (cached) return NextResponse.json(cached);
+
   const ahora = new Date();
   const allAlerts = await db.alert.findMany({
     where: { verificationStatus: 'verified' },
