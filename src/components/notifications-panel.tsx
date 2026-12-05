@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState, useMemo } from "react";
 import { useAlerts } from '@/components/alert-context';
 import {
   Popover,
@@ -20,7 +21,6 @@ import {
   Mountain, Wind, Siren, Biohazard, Users, LifeBuoy, CircleAlert, MapPin,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
 
 const ICONS: Record<string, LucideIcon> = {
   flame: Flame,
@@ -56,14 +56,41 @@ function timeAgo(iso: string): string {
 export function NotificationsBell({ onGoTo }: { onGoTo?: (s: SectionKey) => void }) {
   const { liveAlerts, unreadCount, markAllRead, connected } = useAlerts();
   const [open, setOpen] = useState(false);
+  const [dbAlerts, setDbAlerts] = useState<any[]>([]);
 
-  // Mostrar las 30 más recientes
-  const recent = liveAlerts.slice(0, 30);
-  const hasUnread = unreadCount > 0;
+  // Cargar alertas recientes de la BD además de las del SSE
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const r = await fetch('/api/alerts?limit=30');
+        if (r.ok) {
+          const j = await r.json();
+          setDbAlerts(j.alerts ?? []);
+        }
+      } catch {}
+    };
+    load();
+    const i = setInterval(load, 30000);
+    return () => clearInterval(i);
+  }, []);
+
+  // Combinar alertas del SSE (liveAlerts) con las de la BD (dbAlerts)
+  const allAlerts = useMemo(() => {
+    const seen = new Set<string>();
+    const combined = [...liveAlerts, ...dbAlerts].filter((a) => {
+      const k = a.externalId + '|' + a.source;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    return combined.slice(0, 30);
+  }, [liveAlerts, dbAlerts]);
+
+  const recent = allAlerts;
+  const hasUnread = unreadCount > 0 || allAlerts.length > 0;
 
   const handleOpenChange = (v: boolean) => {
     setOpen(v);
-    // Al abrir, marcamos como leídas tras 1.5s (no inmediato para que se vea el badge animado)
     if (v && hasUnread) {
       setTimeout(() => markAllRead(), 1500);
     }
