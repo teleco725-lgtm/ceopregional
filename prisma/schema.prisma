@@ -1,0 +1,128 @@
+// Prisma schema - Dashboard de Gestión de Emergencias Viña del Mar
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  externalId  String?
+  source      String
+  category    String
+  severity    String
+  status      String   @default("ACTIVA")
+  title       String
+  description String
+  region      String   @default("Valparaíso")
+  province    String?
+  commune     String   @default("Viña del Mar")
+  sector      String?
+  latitude    Float
+  longitude   Float
+  tideLevel   String?
+  windSpeedKt Float?
+  humidity    Float?
+  temperature Float?
+  rawPayload  String?
+  verificationStatus  String  @default("unverified")
+  verificationNote    String?
+  verificationConfidence Float?
+  verifiedAt          DateTime?
+  verifiedBy          String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fibFichas   FibFicha[]
+  logs        NotificationLog[]
+
+  @@index([source, category])
+  @@index([severity, status])
+  @@index([commune])
+  @@index([verificationStatus])
+}
+
+model FibFicha {
+  id               String   @id @default(cuid())
+  fichaNumber      String   @unique
+  alertId          String?
+  alert            Alert?   @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  level            String   @default("CARDINAL")
+  commune          String   @default("Viña del Mar")
+  address          String?
+  zone             String?
+  affectedPeople   Int      @default(0)
+  evacuated        Int      @default(0)
+  injured          Int      @default(0)
+  deceased         Int      @default(0)
+  homesAffected    Int      @default(0)
+  servicesAffected Int      @default(0)
+  involvedBodies   String   @default("[]")
+  resourcesDeployed String  @default("[]")
+  status           String  @default("ABIERTA")
+  assignedTo       String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+  @@index([commune])
+}
+
+model AlertSource {
+  id          String   @id
+  displayName String
+  category    String
+  enabled     Boolean  @default(true)
+  lastPoll    DateTime?
+  lastStatus  String   @default("OK")
+  endpoint    String?
+  notes       String?
+  updatedAt   DateTime @updatedAt
+}
+
+model NotificationLog {
+  id          String   @id @default(cuid())
+  alertId     String?
+  alert       Alert?   @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  channel     String
+  status      String
+  recipient   String?
+  payload     String?
+  createdAt   DateTime @default(now())
+
+  @@index([alertId])
+  @@index([channel, createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  accion      String
+  entidad     String
+  entityId    String?
+  usuario     String?
+  ip          String?
+  detalle     String?
+  createdAt   DateTime @default(now())
+
+  @@index([accion, createdAt])
+  @@index([entidad])
+}
+
+model ComplianceItem {
+  id          String   @id @default(cuid())
+  law         String
+  article     String?
+  title       String
+  description String
+  status      String   @default("pending")
+  evidence    String?
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([law])
+}
