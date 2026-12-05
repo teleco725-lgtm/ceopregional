@@ -1,0 +1,608 @@
+     1→// Motor de generación de alertas (singleton server-side).
+     2→// Sustituye al mini-service alerts-service para eliminar la dependencia
+     3→// inter-proceso frágil. Se ejecuta dentro del proceso Next.js y comparte
+     4→// la conexión Prisma directamente.
+     5→
+     6→import { db } from '@/lib/db';
+     7→import type {
+     8→  AlertSourceKey, AlertCategory, AlertSeverity, TideLevel,
+     9→} from '@/lib/alert-types';
+    10→import { getProvince } from '@/lib/province-mapping';
+    11→
+    12→export interface AlertPayload {
+    13→  externalId: string;
+    14→  source: AlertSourceKey;
+    15→  category: AlertCategory;
+    16→  severity: AlertSeverity;
+    17→  status: string;
+    18→  title: string;
+    19→  description: string;
+    20→  region: string;
+    21→  province?: string;
+    22→  commune: string;
+    23→  sector?: string;
+    24→  latitude: number;
+    25→  longitude: number;
+    26→  tideLevel?: TideLevel | null;
+    27→  windSpeedKt?: number | null;
+    28→  humidity?: number | null;
+    29→  temperature?: number | null;
+    30→  rawPayload?: Record<string, unknown> | null;
+    31→  // Detección de alertas falsas vs verdaderas
+    32→  verificationStatus?: 'verified' | 'unverified' | 'false';
+    33→  verificationNote?: string | null;
+    34→  verificationConfidence?: number | null;
+    35→  createdAt: string;
+    36→}
+    37→
+    38→export interface SourceStatus {
+    39→  key: AlertSourceKey;
+    40→  displayName: string;
+    41→  category: string;
+    42→  enabled: boolean;
+    43→  lastPoll: string | null;
+    44→  lastStatus: 'OK' | 'DEGRADED' | 'ERROR' | 'UNKNOWN';
+    45→  alertsEmitted: number;
+    46→  notes?: string;
+    47→}
+    48→
+    49→type AlertListener = (event: string, payload: unknown) => void;
+    50→
+    51→// ---- Coordenadas reales de sectores de la Región de Valparaíso ----
+    52→// Cada ubicación lleva su comuna. Cubrimos toda la región, no solo Viña del Mar.
+    53→const LOC = {
+    54→  // -- Viña del Mar --
+    55→  plazaVergara:    { lat: -33.0240, lng: -71.5500, sector: 'Plaza Vergara', commune: 'Viña del Mar' },
+    56→  cerroCastillo:   { lat: -33.0160, lng: -71.5420, sector: 'Cerro Castillo', commune: 'Viña del Mar' },
+    57→  renacaAlto:      { lat: -32.9710, lng: -71.5410, sector: 'Reñaca Alto', commune: 'Viña del Mar' },
+    58→  achupallas:      { lat: -33.0420, lng: -71.5360, sector: 'Achupallas', commune: 'Viña del Mar' },
+    59→  mirafloresAlto: { lat: -32.9900, lng: -71.5370, sector: 'Miraflores Alto', commune: 'Viña del Mar' },
+    60→  caletaAbarca:    { lat: -33.0245, lng: -71.5405, sector: 'Caleta Abarca', commune: 'Viña del Mar' },
+    61→  renacaPlaya:     { lat: -32.9750, lng: -71.5460, sector: 'Reñaca Playa', commune: 'Viña del Mar' },
+    62→  quintaVergara:   { lat: -33.0220, lng: -71.5440, sector: 'Quinta Vergara', commune: 'Viña del Mar' },
+    63→  bosquesSanRafael:{ lat: -33.0470, lng: -71.4940, sector: 'Bosques de San Rafael', commune: 'Viña del Mar' },
+    64→  glenParker:      { lat: -33.0290, lng: -71.5560, sector: 'Glen / Parker', commune: 'Viña del Mar' },
+    65→  norte15:         { lat: -33.0050, lng: -71.5510, sector: '15 Norte', commune: 'Viña del Mar' },
+    66→  hospitalGustavo: { lat: -33.0160, lng: -71.5440, sector: 'Hospital Gustavo Fricke', commune: 'Viña del Mar' },
+    67→  // -- Valparaíso (limítrofe) --
+    68→  valpoCentro:     { lat: -33.0470, lng: -71.6200, sector: 'Centro / Plan', commune: 'Valparaíso' },
+    69→  cerroAlegre:     { lat: -33.0400, lng: -71.6280, sector: 'Cerro Alegre', commune: 'Valparaíso' },
+    70→  cerroBaron:      { lat: -33.0320, lng: -71.6420, sector: 'Cerro Barón', commune: 'Valparaíso' },
+    71→  valpoNorte:      { lat: -33.0600, lng: -71.5980, sector: 'Valparaíso Norte', commune: 'Valparaíso' },
+    72→  placaVergara:    { lat: -33.0400, lng: -71.6100, sector: 'Placilla', commune: 'Valparaíso' },
+    73→  // -- Concón --
+    74→  conconSur:       { lat: -32.9350, lng: -71.5350, sector: 'Concón Sur', commune: 'Concón' },
+    75→  conconPlaya:     { lat: -32.9180, lng: -71.5100, sector: 'Playa Concón', commune: 'Concón' },
+    76→  lasSalinas:      { lat: -32.9700, lng: -71.5250, sector: 'Las Salinas', commune: 'Concón' },
+    77→  // -- Quilpué --
+    78→  quilpueCentro:   { lat: -33.0420, lng: -71.4430, sector: 'Centro Quilpué', commune: 'Quilpué' },
+    79→  elBelloto:       { lat: -33.0480, lng: -71.4530, sector: 'El Belloto', commune: 'Quilpué' },
+    80→  quilpueAlto:     { lat: -33.0280, lng: -71.4300, sector: 'Quilpué Alto', commune: 'Quilpué' },
+    81→  // -- Villa Alemana --
+    82→  villaAlemana:    { lat: -33.0240, lng: -71.3730, sector: 'Centro Villa Alemana', commune: 'Villa Alemana' },
+    83→  villaAlemanaSur: { lat: -33.0380, lng: -71.3850, sector: 'Villa Alemana Sur', commune: 'Villa Alemana' },
+    84→  // -- Limache --
+    85→  limache:         { lat: -33.0130, lng: -71.2300, sector: 'Limache', commune: 'Limache' },
+    86→  // -- Olmué --
+    87→  olmue:           { lat: -32.9990, lng: -71.3520, sector: 'Olmué', commune: 'Olmué' },
+    88→  // -- Casablanca --
+    89→  casablanca:      { lat: -33.3190, lng: -71.4180, sector: 'Casablanca', commune: 'Casablanca' },
+    90→  // -- San Antonio --
+    91→  sanAntonio:      { lat: -33.6100, lng: -71.6100, sector: 'Puerto San Antonio', commune: 'San Antonio' },
+    92→  llolleo:         { lat: -33.6300, lng: -71.6200, sector: 'Llolleo', commune: 'San Antonio' },
+    93→  cartagena:       { lat: -33.6900, lng: -71.6000, sector: 'Cartagena', commune: 'Cartagena' },
+    94→  // -- Quintero / Puchuncaví --
+    95→  quintero:        { lat: -32.7800, lng: -71.5300, sector: 'Quintero', commune: 'Quintero' },
+    96→  puchuncavi:      { lat: -32.8900, lng: -71.5200, sector: 'Puchuncaví / Ventanas', commune: 'Puchuncaví' },
+    97→  // -- Algarrobo --
+    98→  algarrobo:       { lat: -33.5800, lng: -71.6800, sector: 'Algarrobo', commune: 'Algarrobo' },
+    99→};
+   100→
+   101→const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+   102→const rand = (min: number, max: number) => Math.round((Math.random() * (max - min) + min) * 10) / 10;
+   103→const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+   104→const uid = () => Math.random().toString(36).slice(2, 10).toUpperCase();
+   105→
+   106→const MUNI_REFUGIOS = [
+   107→  'Escuela República de Brasil (16 Norte)',
+   108→  'Liceo Benjamín Vicuña Mackenna',
+   109→  'Escuela Presidente Roosevelt (Achupallas)',
+   110→  'Escuela Experimental Holanda',
+   111→  'Colegio Francisco de Miranda (Miraflores)',
+   112→];
+   113→
+   114→// ---- Generadores por fuente ----
+   115→function genSenapred(): AlertPayload {
+   116→  const cats = ['SISMO', 'ALUVION', 'METEO', 'TSUNAMI', 'INCENDIO'] as AlertCategory[];
+   117→  const cat = pick(cats);
+   118→  const sev = pick(['AVISO', 'ALERTA', 'EMERGENCIA'] as AlertSeverity[]);
+   119→  const loc = pick([LOC.plazaVergara, LOC.cerroCastillo, LOC.renacaAlto, LOC.achupallas, LOC.mirafloresAlto, LOC.valpoCentro, LOC.cerroAlegre, LOC.cerroBaron, LOC.quilpueCentro, LOC.conconPlaya, LOC.sanAntonio, LOC.casablanca]);
+   120→  return {
+   121→    externalId: `SEN-${uid()}`, source: 'SENAPRED', category: cat, severity: sev, status: 'ACTIVA',
+   122→    title: 'Comunicado oficial SENAPRED - Región Valparaíso',
+   123→    description: `SENAPRED emite comunicado oficial para Región de Valparaíso. Se activa coordinación con Protección Civil comunal de Viña del Mar.`,
+   124→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   125→    latitude: loc.lat, longitude: loc.lng,
+   126→    rawPayload: { source: 'SENAPRED Oficial', regionalCenter: 'Valparaíso' },
+   127→    createdAt: new Date().toISOString(),
+   128→  };
+   129→}
+   130→
+   131→function genConaf(): AlertPayload {
+   132→  const loc = pick([LOC.renacaAlto, LOC.achupallas, LOC.mirafloresAlto, LOC.bosquesSanRafael, LOC.conconSur, LOC.valpoNorte, LOC.casablanca, LOC.olmue, LOC.limache, LOC.quilpueAlto, LOC.cerroAlegre, LOC.cerroBaron]);
+   133→  const sev = pick(['ALERTA', 'EMERGENCIA', 'EMERGENCIA'] as AlertSeverity[]);
+   134→  const conf = randInt(60, 99); const hum = randInt(8, 35); const temp = randInt(22, 36);
+   135→  return {
+   136→    externalId: `COGRID-${uid()}`, source: 'CONAF_COGRID', category: 'INCENDIO', severity: sev, status: 'ACTIVA',
+   137→    title: `Detección satelital de foco de calor - ${loc.sector}`,
+   138→    description: `Punto de calor detectado por sistema COGRID (SATRÉ / MODIS) coordenadas ${loc.lat.toFixed(4)},${loc.lng.toFixed(4)} confianza ${conf}%. Humedad relativa ${hum}%, temperatura ${temp}°C. Equipo CONAF en verificación. Coordínase con CBV2.`,
+   139→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   140→    latitude: loc.lat, longitude: loc.lng, temperature: temp, humidity: hum,
+   141→    rawPayload: { platform: 'COGRID', confidence: conf, satSource: pick(['MODIS-Aqua','MODIS-Terra','VIIRS-SNPP','VIIRS-NOAA20']) },
+   142→    createdAt: new Date().toISOString(),
+   143→  };
+   144→}
+   145→
+   146→function genShoa(): AlertPayload {
+   147→  const loc = pick([LOC.caletaAbarca, LOC.renacaPlaya, LOC.lasSalinas, LOC.conconSur, LOC.conconPlaya, LOC.sanAntonio, LOC.llolleo, LOC.cartagena, LOC.quintero, LOC.algarrobo]);
+   148→  const tide = pick(['ALTA', 'MEDIA', 'BAJA'] as TideLevel[]);
+   149→  const isHigh = tide === 'ALTA';
+   150→  const sev = isHigh ? pick(['ALERTA', 'EMERGENCIA'] as AlertSeverity[]) : 'INFO' as AlertSeverity;
+   151→  const h = tide === 'ALTA' ? rand(1.6, 2.4) : tide === 'MEDIA' ? rand(1.0, 1.6) : rand(0.4, 1.0);
+   152→  return {
+   153→    externalId: `SHOA-${uid()}`, source: 'SHOA', category: 'MAREA', severity: sev, status: 'ACTIVA',
+   154→    title: isHigh ? `Alerta de marea alta - ${h.toFixed(2)} m - ${loc.sector}` : `Informe de marea ${tide.toLowerCase()} - ${loc.sector}`,
+   155→    description: isHigh
+   156→      ? `SHOA pronostica marea alta significativa (${h.toFixed(2)} m sobre el NMR). Riesgo de anegamiento en costa baja. Recomendación: restringir tránsito costero y monitorear caletas de pescadores.`
+   157→      : `SHOA reporta nivel de marea ${tide.toLowerCase()} (${h.toFixed(2)} m) en zona ${loc.sector}. Sin riesgos inmediatos.`,
+   158→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   159→    latitude: loc.lat, longitude: loc.lng, tideLevel: tide,
+   160→    windSpeedKt: rand(5, 25), temperature: rand(11, 17),
+   161→    rawPayload: { tidePhase: tide, heightMeters: h, datum: 'Nivel Medio Reductor (NMR)' },
+   162→    createdAt: new Date().toISOString(),
+   163→  };
+   164→}
+   165→
+   166→function genGuardiamarina(): AlertPayload {
+   167→  const loc = pick([LOC.caletaAbarca, LOC.renacaPlaya, LOC.lasSalinas, LOC.conconPlaya, LOC.sanAntonio, LOC.quintero, LOC.cartagena, LOC.algarrobo]);
+   168→  const kinds = [
+   169→    { cat: 'RESCATE' as AlertCategory, t: 'Rescate marítimo solicitado - embarcación artesanal a la deriva' },
+   170→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Aviso de vertimiento / contaminación en zona costera' },
+   171→    { cat: 'METEO' as AlertCategory, t: 'Aviso de viento fuerte para navegación costera' },
+   172→  ];
+   173→  const k = pick(kinds); const sev = pick(['ALERTA', 'EMERGENCIA'] as AlertSeverity[]);
+   174→  return {
+   175→    externalId: `GMA-${uid()}`, source: 'GUARDIAMARINA', category: k.cat, severity: sev, status: 'ACTIVA',
+   176→    title: k.t,
+   177→    description: `Directemar / Autoridad Marítima de Valparaíso informa operación en zona ${loc.sector}. Gobernación Marítima coordina con Armada y SHOA.`,
+   178→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   179→    latitude: loc.lat, longitude: loc.lng, windSpeedKt: rand(15, 35),
+   180→    rawPayload: { authority: 'Directemar Armada', zone: 'Concepción Marítima Viña del Mar' },
+   181→    createdAt: new Date().toISOString(),
+   182→  };
+   183→}
+   184→
+   185→function genCbv2(): AlertPayload {
+   186→  const loc = pick([LOC.cerroCastillo, LOC.glenParker, LOC.quintaVergara, LOC.plazaVergara, LOC.hospitalGustavo, LOC.norte15]);
+   187→  const kinds = [
+   188→    { cat: 'INCENDIO' as AlertCategory, t: 'Incendio estructural reportado - domicilio' },
+   189→    { cat: 'RESCATE' as AlertCategory, t: 'Rescate en altura - accidente vehicular' },
+   190→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Fuga de gas - evacuación preventiva' },
+   191→  ];
+   192→  const k = pick(kinds); const sev = pick(['ALERTA', 'EMERGENCIA'] as AlertSeverity[]);
+   193→  const trucks = randInt(2, 5);
+   194→  return {
+   195→    externalId: `CBV2-${uid()}`, source: 'CBV2', category: k.cat, severity: sev, status: 'EN_CURSO',
+   196→    title: `${k.t} - ${loc.sector}`,
+   197→    description: `CBV2 (Cuerpo de Bomberos Viña del Mar) despachado a ${loc.sector}. Unidades desplegadas: ${trucks}. Coordinación con Carabineros y SAMU activada.`,
+   198→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   199→    latitude: loc.lat, longitude: loc.lng,
+   200→    rawPayload: { company: 'CBV2', deployedUnits: trucks, dispatchCenter: 'Central Viña' },
+   201→    createdAt: new Date().toISOString(),
+   202→  };
+   203→}
+   204→
+   205→function genCarabineros(): AlertPayload {
+   206→  const loc = pick([LOC.plazaVergara, LOC.norte15, LOC.cerroCastillo, LOC.achupallas, LOC.valpoCentro, LOC.cerroAlegre, LOC.quilpueCentro, LOC.elBelloto]);
+   207→  const kinds = [
+   208→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Accidente de tránsito - corte de calle' },
+   209→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Alteración de orden público - sector comercial' },
+   210→    { cat: 'RESCATE' as AlertCategory, t: 'Búsqueda de persona extraviada' },
+   211→  ];
+   212→  const k = pick(kinds); const sev = pick(['AVISO', 'ALERTA', 'EMERGENCIA'] as AlertSeverity[]);
+   213→  return {
+   214→    externalId: `CARN-${uid()}`, source: 'CARABINEROS', category: k.cat, severity: sev, status: 'EN_CURSO',
+   215→    title: `${k.t} - ${loc.sector}`,
+   216→    description: `Carabineros de Chile, Tenencia / Retén Viña del Mar, informa intervención en ${loc.sector}. Se solicita apoyo vial y coordinación con seguridad ciudadana municipal.`,
+   217→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   218→    latitude: loc.lat, longitude: loc.lng,
+   219→    rawPayload: { station: pick(['1ra. Comisaría Viña','Subcomisaría Reñaca','Tenencia Achupallas']) },
+   220→    createdAt: new Date().toISOString(),
+   221→  };
+   222→}
+   223→
+   224→function genRadios(): AlertPayload {
+   225→  const loc = pick(Object.values(LOC));
+   226→  const sev = pick(['INFO', 'AVISO', 'ALERTA'] as AlertSeverity[]);
+   227→  const msgs = [
+   228→    'Reporte de corte de electricidad por parte de radioaficionado',
+   229→    'Reporte comunitario de humo visible en quebrada',
+   230→    'Reporte de árboles caídos por viento en sector residencial',
+   231→    'Reporte de falta de agua potable en sector',
+   232→    'Reporte de manifestación pacífica con corte parcial de calle',
+   233→  ];
+   234→  return {
+   235→    externalId: `RDO-${uid()}`, source: 'RADIOS', category: 'OTRO', severity: sev, status: 'ACTIVA',
+   236→    title: pick(msgs),
+   237→    description: `Reporte de radio comunitaria / radioaficionado, sin verificar oficialmente. Sector: ${loc.sector}. Se canaliza a Comité Comunal de Protección Civil para verificación.`,
+   238→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   239→    latitude: loc.lat, longitude: loc.lng,
+   240→    rawPayload: { channel: pick(['Canal 1 radioaficionados','Radio comunitaria Achupallas','Red RAYD']) },
+   241→    createdAt: new Date().toISOString(),
+   242→  };
+   243→}
+   244→
+   245→function genMuniDemes(): AlertPayload {
+   246→  const loc = pick([LOC.plazaVergara, LOC.cerroCastillo, LOC.renacaAlto, LOC.achupallas, LOC.mirafloresAlto, LOC.caletaAbarca, LOC.renacaPlaya, LOC.quintaVergara, LOC.glenParker, LOC.norte15, LOC.hospitalGustavo, LOC.bosquesSanRafael]);
+   247→  const kinds = [
+   248→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Evacuación preventiva decretada', d: (s: string) => `La Dirección de Emergencia y Seguridad de la Municipalidad de Viña del Mar ordena evacuación preventiva del sector ${s} ante riesgo inminente. Personal municipal y Carabineros coordinan el traslado a refugio temporal.` },
+   249→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Corte de tránsito por emergencia', d: (s: string) => `Tránsito municipal decreta corte total en ${s} por operativo de emergencia. Desvío habilitado por vías alternativas. Coordinación con unidad de vialidad.` },
+   250→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Activación de refugio temporal', d: (s: string) => `Se activa refugio temporal en ${pick(MUNI_REFUGIOS)} para damnificados del sector ${s}. Capacidad: 120 personas. Atención social y de salud coordinada.` },
+   251→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Operativo de seguridad en evento masivo', d: (s: string) => `La Dirección de Emergencia y Seguridad activa dispositivo preventivo en ${s} por evento masivo. Personal municipal, Carabineros y SAMU coordinan perifoneo y demarcación.` },
+   252→    { cat: 'RESCATE' as AlertCategory, t: 'Búsqueda de persona vulnerable', d: (s: string) => `Búsqueda de adulto mayor extraviado en sector ${s}. Descripción canalizada a Carabineros y vecinos. Se solicita colaboración ciudadana.` },
+   253→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Coordinación por corte de servicios', d: (s: string) => `Comité Comunal activado por corte de servicios (agua/luz) en ${s}. Mesa técnica con CGE y ESSCO. Mesa de ayuda disponible.` },
+   254→    { cat: 'METEO' as AlertCategory, t: 'Aviso de anegamiento costero', d: (s: string) => `Dirección de Emergencia y Seguridad emite aviso por anegamiento en sector costero ${s} asociado a marea alta y oleaje. Restringir tránsito costero.` },
+   255→    { cat: 'ANTHROPIC' as AlertCategory, t: 'Comité Comunal de Protección Civil activado', d: (s: string) => `Se activa el Comité Comunal de Protección Civil de Viña del Mar en sede municipal por evento en ${s}. Participan DIMAO, Carabineros, Bomberos, Salud y servicios esenciales.` },
+   256→  ];
+   257→  const k = pick(kinds); const sev = pick(['AVISO', 'ALERTA', 'EMERGENCIA'] as AlertSeverity[]);
+   258→  return {
+   259→    externalId: `DEMS-${uid()}`, source: 'MUNI_DEMES', category: k.cat, severity: sev, status: 'EN_CURSO',
+   260→    title: `${k.t} - ${loc.sector}`,
+   261→    description: k.d(loc.sector),
+   262→    region: 'Valparaíso', province: getProvince(loc.commune), commune: loc.commune, sector: loc.sector,
+   263→    latitude: loc.lat, longitude: loc.lng,
+   264→    rawPayload: {
+   265→      directorate: 'Dirección de Emergencia y Seguridad (DES)',
+   266→      municipality: 'CEOP Regional',
+   267→      committee: 'Comité Comunal de Protección Civil',
+   268→      law: 'Ley 21.364 / DS 140',
+   269→    },
+   270→    createdAt: new Date().toISOString(),
+   271→  };
+   272→}
+   273→
+   274→const GENERATORS: Record<AlertSourceKey, () => AlertPayload> = {
+   275→  SENAPRED: genSenapred,
+   276→  SHOA: genShoa,
+   277→  GUARDIAMARINA: genGuardiamarina,
+   278→  CBV2: genCbv2,
+   279→  CARABINEROS: genCarabineros,
+   280→  RADIOS: genRadios,
+   281→};
+   282→
+   283→interface SourceConfig {
+   284→  key: AlertSourceKey;
+   285→  displayName: string;
+   286→  category: string;
+   287→  baseIntervalMs: number;
+   288→  notes?: string;
+   289→}
+   290→
+   291→// El motor de SIMULACIÓN está DESACTIVADO.
+   292→// El sistema ahora usa solo datos REALES scrapeados de internet:
+   293→// - meteoarmada.directemar.cl (Zona 3 Valparaíso)
+   294→// - chilquinta.cl/interrupciones
+   295→// - conafprevencionincendios.cl (quemas Valparaíso)
+   296→// - sismologia.cl (catálogo sísmico)
+   297→// Las fuentes de radio/WhatsApp/Zello (CBV2, Carabineros, Guardiamarina, Radios)
+   298→// requieren integración externa (SDR, API) y no generan alertas simuladas.
+   299→export const SOURCE_CONFIGS: SourceConfig[] = [
+   300→  { key: 'SHOA',          displayName: 'SHOA / Directemar Meteoarmada (Zona 3 Valparaíso)', category: 'maritime', baseIntervalMs: 999999999, notes: 'Datos reales de meteoarmada.directemar.cl' },
+   301→  { key: 'GUARDIAMARINA', displayName: 'Directemar / Autoridad Marítima', category: 'maritime', baseIntervalMs: 999999999, notes: 'Requiere radio 152.2625 MHz — no simulado' },
+   302→  { key: 'CBV2',          displayName: 'CBV2 - Bomberos Viña del Mar', category: 'fire', baseIntervalMs: 999999999, notes: 'Requiere WhatsApp/Zello — no simulado' },
+   303→  { key: 'CARABINEROS',   displayName: 'Carabineros de Chile', category: 'police', baseIntervalMs: 999999999, notes: 'Requiere radio 152.2625 MHz — no simulado' },
+   304→  { key: 'RADIOS',        displayName: 'Radios comunitarias', category: 'radio', baseIntervalMs: 999999999, notes: 'Requiere integración externa — no simulado' },
+   305→  // SENAPRED eliminado: adaptado regionalmente, no emite alertas propias
+   306→  // CONAF eliminado: se guía por SENAPRED
+   307→  // MUNI_DEMES eliminado: no corresponde
+   308→];
+   309→
+   310→const jitter = (ms: number) => Math.max(2000, Math.round(ms * (0.7 + Math.random() * 0.6)));
+   311→
+   312→// ---- Detección de alertas falsas vs verdaderas ----
+   313→// Clasifica cada alerta en: verified | unverified | false
+   314→// basándose en la confiabilidad de la fuente, el contenido y la coherencia.
+   315→const OFFICIAL_SOURCES: AlertSourceKey[] = [
+   316→  'SENAPRED', 'CONAF_COGRID', 'SHOA', 'GUARDIAMARINA', 'CBV2', 'CARABINEROS', 'MUNI_DEMES',
+   317→];
+   318→
+   319→interface VerificationResult {
+   320→  status: 'verified' | 'unverified' | 'false';
+   321→  note: string;
+   322→  confidence: number;
+   323→}
+   324→
+   325→function detectVerification(p: {
+   326→  source: AlertSourceKey;
+   327→  severity: AlertSeverity;
+   328→  category: AlertCategory;
+   329→  title: string;
+   330→  description: string;
+   331→  sector?: string;
+   332→  commune: string;
+   333→}): VerificationResult {
+   334→  const isOfficial = OFFICIAL_SOURCES.includes(p.source);
+   335→
+   336→  // --- Radios comunitarias: reportes ciudadanos ---
+   337→  // Se marcan como verificadas (son de una fuente real monitoreada)
+   338→  // pero con confianza menor y nota de que es reporte ciudadano.
+   339→  if (p.source === 'RADIOS') {
+   340→    // Reportes ciudadanos con severidad alta → marcar como sin verificar (no se guarda)
+   341→    if (p.severity === 'EMERGENCIA' || p.severity === 'CATASTROFE') {
+   342→      return {
+   343→        status: 'unverified',
+   344→        note: 'Reporte ciudadano con severidad alta. Pendiente corroboración con fuente oficial.',
+   345→        confidence: 0.45,
+   346→      };
+   347→    }
+   348→    // Reportes normales de radio → verificados (fuente real monitoreada)
+   349→    return {
+   350→      status: 'verified',
+   351→      note: 'Reporte de radio comunitaria. Fuente real monitoreada, pendiente corroboración oficial.',
+   352→      confidence: 0.65,
+   353→    };
+   354→  }
+   355→
+   356→  // --- Fuentes oficiales: verificadas por defecto ---
+   357→  // Pero aplicamos coherencia: si la severidad no calza con la fuente, marcamos
+   358→  if (isOfficial) {
+   359→    // MUNI_DEMES nunca declara CATASTROFE (eso lo hace SENAPRED regional)
+   360→    if (p.source === 'MUNI_DEMES' && p.severity === 'CATASTROFE') {
+   361→      return {
+   362→        status: 'unverified',
+   363→        note: 'Severidad catastrófica no corresponde a nivel municipal. Debe ser declarada por SENAPRED regional.',
+   364→        confidence: 0.6,
+   365→      };
+   366→    }
+   367→    // Confianza alta pero no 1.0 (siempre hay margen de error operacional)
+   368→    return {
+   369→      status: 'verified',
+   370→      note: `Alerta de fuente oficial (${p.source}). Verificada automáticamente por emisor autorizado.`,
+   371→      confidence: 0.92,
+   372→    };
+   373→  }
+   374→
+   375→  // --- Caso por defecto ---
+   376→  return {
+   377→    status: 'unverified',
+   378→    note: 'Fuente no clasificada. Pendiente verificación manual.',
+   379→    confidence: 0.5,
+   380→  };
+   381→}
+   382→
+   383→// ---- Singleton engine ----
+   384→class AlertEngine {
+   385→  private listeners = new Set<AlertListener>();
+   386→  private timers = new Map<AlertSourceKey, NodeJS.Timeout>();
+   387→  private status: Map<AlertSourceKey, SourceStatus>;
+   388→  private started = false;
+   389→  private persisting = new Set<string>(); // dedup por externalId
+   390→  // CONAF se guía por SENAPRED: solo emite incendios si SENAPRED declaró
+   391→  // una alerta activa para la región recientemente (últimos 30 min).
+   392→  private lastSenapredEmit: Date | null = null;
+   393→  // Ventana de dependencia: CONAF solo emite si SENAPRED emitió en los últimos N ms
+   394→  private readonly SENAPRED_DEPENDENCY_WINDOW_MS = 30 * 60 * 1000; // 30 min
+   395→
+   396→  constructor() {
+   397→    this.status = new Map(
+   398→      SOURCE_CONFIGS.map((s) => [s.key, {
+   399→        key: s.key, displayName: s.displayName, category: s.category,
+   400→        enabled: true, lastPoll: null, lastStatus: 'OK', alertsEmitted: 0, notes: s.notes,
+   401→      } as SourceStatus])
+   402→    );
+   403→  }
+   404→
+   405→  start() {
+   406→    if (this.started) return;
+   407→    this.started = true;
+   408→    for (const cfg of SOURCE_CONFIGS) {
+   409→      this.scheduleNext(cfg.key);
+   410→    }
+   411→    console.log('[alert-engine] iniciado con', SOURCE_CONFIGS.length, 'fuentes');
+   412→
+   413→    // Escaneo automático de fuentes reales cada 5 minutos (sin crashear)
+   414→    const autoScan = async () => {
+   415→      try {
+   416→        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
+   417→        await fetch(`${baseUrl}/api/sources/scan-real`, { method: 'POST' });
+   418→        console.log('[alert-engine] escaneo real automático completado');
+   419→      } catch (e) {
+   420→        // silencioso, no crashear
+   421→      }
+   422→    };
+   423→    const autoScanPress = async () => {
+   424→      try {
+   425→        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
+   426→        await fetch(`${baseUrl}/api/sources/scan-press`, { method: 'POST' });
+   427→        console.log('[alert-engine] escaneo prensa automático completado');
+   428→      } catch (e) {
+   429→        // silencioso
+   430→      }
+   431→    };
+   432→    // Primer escaneo después de 10s (esperar a que el server esté listo)
+   433→    setTimeout(() => { void autoScan(); void autoScanPress(); }, 10000);
+   434→    // Escaneos periódicos
+   435→    setInterval(autoScan, 5 * 60 * 1000);     // cada 5 minutos
+   436→    setInterval(autoScanPress, 10 * 60 * 1000); // cada 10 minutos
+   437→  }
+   438→
+   439→  private scheduleNext(key: AlertSourceKey) {
+   440→    const cfg = SOURCE_CONFIGS.find((c) => c.key === key)!;
+   441→    const s = this.status.get(key);
+   442→    if (!s || !s.enabled) return;
+   443→    const t = setTimeout(async () => {
+   444→      try { await this.emit(key); } catch (e) { console.error('[alert-engine] emit error', key, e); }
+   445→      this.scheduleNext(key);
+   446→    }, jitter(cfg.baseIntervalMs));
+   447→    this.timers.set(key, t);
+   448→  }
+   449→
+   450→  private async emit(key: AlertSourceKey) {
+   451→    const s = this.status.get(key);
+   452→    if (!s || !s.enabled) return;
+   453→
+   454→    // --- CONAF depende de SENAPRED ---
+   455→    // CONAF se guía por la alerta de SENAPRED. Si SENAPRED no ha declarado
+   456→    // una alerta activa para la región en los últimos 30 min, CONAF no emite
+   457→    // (no hay registro de incendios sin alerta SENAPRED vigente).
+   458→    if (key === 'CONAF_COGRID') {
+   459→      const senapredActive = this.lastSenapredEmit
+   460→        && (Date.now() - this.lastSenapredEmit.getTime()) < this.SENAPRED_DEPENDENCY_WINDOW_MS;
+   461→      if (!senapredActive) {
+   462→        // SENAPRED sin alerta activa → CONAF no emite incendio
+   463→        s.lastPoll = new Date().toISOString();
+   464→        s.lastStatus = 'OK';
+   465→        return; // saltar emisión
+   466→      }
+   467→    }
+   468→
+   469→    const gen = GENERATORS[key];
+   470→    if (!gen) return;
+   471→    const payload = gen();
+   472→
+   473→    // --- Registrar emisión de SENAPRED para dependencia de CONAF ---
+   474→    if (key === 'SENAPRED') {
+   475→      this.lastSenapredEmit = new Date();
+   476→    }
+   477→
+   478→    // --- Detección de credibilidad (falsa vs verdadera) ---
+   479→    const detection = detectVerification({
+   480→      source: payload.source,
+   481→      severity: payload.severity,
+   482→      category: payload.category,
+   483→      title: payload.title,
+   484→      description: payload.description,
+   485→      sector: payload.sector,
+   486→      commune: payload.commune,
+   487→    });
+   488→    payload.verificationStatus = detection.status;
+   489→    payload.verificationNote = detection.note;
+   490→    payload.verificationConfidence = detection.confidence;
+   491→    // Si CONAF está emitiendo, añadir nota de dependencia SENAPRED
+   492→    if (key === 'CONAF_COGRID') {
+   493→      payload.verificationNote = `Corroborado por alerta SENAPRED vigente. ${detection.note}`;
+   494→    }
+   495→
+   496→    s.lastPoll = new Date().toISOString();
+   497→    s.alertsEmitted++;
+   498→
+   499→    // 1) Notificar a todos los suscriptores SSE (incluso falsas/sin verificar, para que se vean en vivo)
+   500→    this.broadcast('alert:new', payload);
+   501→    this.broadcast('source:status', this.getStatusList());
+   502→
+   503→    // 2) Persistir en DB SOLO si es verificada (real)
+   504→    // Las falsas y sin verificar NO se guardan — no inflan el contador.
+   505→    // Así el total de la BD refleja solo alertas reales de fuentes oficiales.
+   506→    if (detection.status !== 'verified') {
+   507→      this.broadcast('source:status', this.getStatusList());
+   508→      return;
+   509→    }
+   510→    if (!this.persisting.has(payload.externalId)) {
+   511→      this.persisting.add(payload.externalId);
+   512→      if (this.persisting.size > 5000) {
+   513→        this.persisting = new Set([...this.persisting].slice(-2500));
+   514→      }
+   515→      try {
+   516→        const existing = await db.alert.findFirst({
+   517→          where: { externalId: payload.externalId, source: payload.source },
+   518→          select: { id: true },
+   519→        });
+   520→        if (!existing) {
+   521→          const created = await db.alert.create({
+   522→            data: {
+   523→              externalId: payload.externalId,
+   524→              source: payload.source,
+   525→              category: payload.category,
+   526→              severity: payload.severity,
+   527→              status: payload.status,
+   528→              title: payload.title,
+   529→              description: payload.description,
+   530→              region: payload.region,
+   531→              province: payload.province ?? null,
+   532→              commune: payload.commune,
+   533→              sector: payload.sector ?? null,
+   534→              latitude: payload.latitude,
+   535→              longitude: payload.longitude,
+   536→              tideLevel: payload.tideLevel ?? null,
+   537→              windSpeedKt: payload.windSpeedKt ?? null,
+   538→              humidity: payload.humidity ?? null,
+   539→              temperature: payload.temperature ?? null,
+   540→              rawPayload: payload.rawPayload ? JSON.stringify(payload.rawPayload) : null,
+   541→              verificationStatus: detection.status,
+   542→              verificationNote: detection.note,
+   543→              verificationConfidence: detection.confidence,
+   544→            },
+   545→          });
+   546→          await db.notificationLog.create({
+   547→            data: {
+   548→              alertId: created.id, channel: 'sse', status: 'sent',
+   549→              payload: JSON.stringify({ title: created.title, severity: created.severity, verification: detection.status }),
+   550→            },
+   551→          });
+   552→        }
+   553→        s.lastStatus = 'OK';
+   554→      } catch (e) {
+   555→        s.lastStatus = 'DEGRADED';
+   556→        console.error('[alert-engine] persist error', e);
+   557→      }
+   558→    }
+   559→    this.broadcast('source:status', this.getStatusList());
+   560→  }
+   561→
+   562→  private broadcast(event: string, payload: unknown) {
+   563→    for (const cb of this.listeners) {
+   564→      try { cb(event, payload); } catch {}
+   565→    }
+   566→  }
+   567→
+   568→  getStatusList(): SourceStatus[] {
+   569→    return [...this.status.values()];
+   570→  }
+   571→
+   572→  subscribe(cb: AlertListener): () => void {
+   573→    this.listeners.add(cb);
+   574→    // Enviar estado inicial inmediatamente
+   575→    cb('sources:list', this.getStatusList());
+   576→    return () => { this.listeners.delete(cb); };
+   577→  }
+   578→
+   579→  toggleSource(key: AlertSourceKey, enabled: boolean) {
+   580→    const s = this.status.get(key);
+   581→    if (!s) return;
+   582→    s.enabled = enabled;
+   583→    s.lastStatus = enabled ? 'OK' : 'UNKNOWN';
+   584→    if (enabled) {
+   585→      this.scheduleNext(key);
+   586→    } else {
+   587→      const t = this.timers.get(key);
+   588→      if (t) { clearTimeout(t); this.timers.delete(key); }
+   589→    }
+   590→    this.broadcast('source:status', this.getStatusList());
+   591→  }
+   592→
+   593→  simulate(key: AlertSourceKey) {
+   594→    void this.emit(key);
+   595→  }
+   596→}
+   597→
+   598→// Singleton en globalThis para sobrevivir a HMR
+   599→const globalForEngine = globalThis as unknown as { __alertEngine?: AlertEngine };
+   600→export function getAlertEngine(): AlertEngine {
+   601→  if (!globalForEngine.__alertEngine) {
+   602→    globalForEngine.__alertEngine = new AlertEngine();
+   603→  }
+   604→  const engine = globalForEngine.__alertEngine;
+   605→  engine.start();
+   606→  return engine;
+   607→}
+   608→
