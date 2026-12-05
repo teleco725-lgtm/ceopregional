@@ -550,3 +550,59 @@ Stage Summary:
 - Instructivo completo del sistema CEOP Regional en formato VeltrixIntegra
 - Tono humanizado, didáctico, fácil de entender, bajo tecnicismo
 - Descargable desde el botón Exportar del header
+
+---
+Task ID: 22
+Agent: main (Z.ai Code)
+Task: Continuar sesión — reiniciar dev server, regenerar manual PDF y verificar sistema completo.
+
+Work Log:
+- Sesión reiniciada: dev server estaba caído (no había proceso ni dev.log)
+- Instaladas dependencias con bun install (683 paquetes)
+- Iniciado dev server persistente con setsid+nohup (puerto 3000, Next.js 16.1.3 Turbopack)
+- Creada base de datos SQLite en db/custom.db (prisma db push)
+- Generado manual PDF: GET /api/export/manual-pdf → HTTP 200, 9784 bytes
+- Copiado a public/CEOP-Regional.pdf (9.6K) para descarga directa
+- Verificado contenido: portada VeltrixIntegra + Claudio Urbina Vargas + Ecosistema Digital 360 ✓
+- Verificado manual público en /CEOP-Regional.pdf → HTTP 200 ✓
+- POST /api/seed → 200 (fuentes + cumplimiento inicializados)
+- GET /api/sources/scan → 200 (scan real de SENAPRED/SHOA/Chilquinta)
+- GET /api/alerts/regional-filter → 200: 33 vigentes, 0 purgadas, 13 comunas monitoreadas, 5 provincias con incidentes
+
+Verificación con Agent Browser:
+- Página / carga en 9.4s (primer compile), title: "CEOP Regional — Centro de Operaciones de Emergencias"
+- Sin errores de consola ni runtime errors
+- Dashboard renderiza: H1 "Panel principal", H3 "Consola de Filtraje Regional", "Mapa de incidentes", "Alertas por fuente", "Severidad y mareas", "Feed de alertas en tiempo real", "Fuentes de alerta monitoreadas", "Ojo de Águila — En Vivo"
+- Export menu: 5 items (Excel, Word, PowerPoint, PDF, Manual CEOP Regional .pdf) ✓
+- Regional filter: "Vigentes (33)", "Purgadas (0)", "Nada que purgar — todo vigente"
+- Feed de alertas muestra: Alerta Roja Putaendo, Panquehue rescue, Esval agua, Senapred crecida ✓
+- Botón "Purgar no vigentes": funcional, POST /api/alerts/purge-non-real → 200
+- Responsive 390x844 (iPhone): botones Exportar/Refrescar/Purgar/Ver mapa/Simular visibles ✓
+- Footer en flujo natural (static position, mt-auto via flex) — empujado por contenido
+
+Verificación de endpoints:
+- /api/export/manual-pdf → 200, 9784b (PDF)
+- /api/export/guide → 200, 15397b (DOCX VeltrixIntegra)
+- /api/export/audit-pdf → 200, 8540b
+- /api/alerts → 200 (alertas reales: Putaendo Roja, Panquehue, Esval)
+- /api/alerts/regional-filter → 200 (33 vigentes)
+- /api/alerts/purge-non-real → 200 (POST funciona)
+- /api/sources/scan → 200 (SENAPRED/SHOA/Chilquinta)
+- /api/sources/youtube-live → 200 (Ojo de Águila, no en vivo ahora)
+- /api/stats → 200
+- /CEOP-Regional.pdf → 200 (manual descargable públicamente)
+
+Lint: 0 errores
+
+Stage Summary:
+- Dev server reiniciado y persistente (puerto 3000)
+- Base de datos SQLite inicializada con schema completo
+- Manual PDF regenerado y copiado a public/ para descarga directa
+- Sistema completo verificado end-to-end con Agent Browser:
+  · Dashboard renderiza correctamente (8 secciones)
+  · 33 alertas reales cargadas (alerta roja Putaendo, Esval, Senapred)
+  · Export menu con 5 opciones funcionales
+  · Consola regional filtrando vigentes correctamente
+  · Botón de purge funcional
+  · Responsive mobile + desktop
+  · Sin errores de runtime ni consola
