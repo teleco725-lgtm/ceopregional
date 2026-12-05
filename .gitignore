@@ -61,11 +61,25 @@ db/*.db-wal
 db/*.db-shm
 # Archivos de proceso / PID
 *.pid
-.zscripts/dev.pid
 # Logs de mini-services
 mini-services/*/service.log
 mini-services/*/*.log
 # Logs del alerts-service
 alerts-service.log
 # Config local (si se crea)
-config.local.*
+config.local.*# Archivos pesados / innecesarios para deployment
+upload/
+alerts-service-archived/
+mini-services/
+tests/
+*.mp4
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+examples/
+download/
+Caddyfile
+mini-services/
+public/ver-auditoria.html
+public/*.pdf
