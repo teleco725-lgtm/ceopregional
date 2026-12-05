@@ -119,6 +119,52 @@ export async function POST() {
   } catch (e: any) { results.push({ source: 'SoyValparaiso', found: 0, saved: 0, error: String(e?.message ?? e) }); }
 
   // === Guardar en BD ===
+  // Mapeo de comunas de Valparaíso con coordenadas reales
+  const COMUNA_COORDS: Record<string, { lat: number; lng: number; province: string }> = {
+    'Viña del Mar': { lat: -33.024, lng: -71.55, province: 'Valparaíso' },
+    'Valparaíso': { lat: -33.047, lng: -71.62, province: 'Valparaíso' },
+    'Concón': { lat: -32.918, lng: -71.51, province: 'Valparaíso' },
+    'Quilpué': { lat: -33.042, lng: -71.44, province: 'Marga-Marga' },
+    'Villa Alemana': { lat: -33.024, lng: -71.37, province: 'Marga-Marga' },
+    'Limache': { lat: -33.013, lng: -71.23, province: 'Marga-Marga' },
+    'Olmué': { lat: -32.999, lng: -71.35, province: 'Marga-Marga' },
+    'Casablanca': { lat: -33.319, lng: -71.42, province: 'Valparaíso' },
+    'San Antonio': { lat: -33.61, lng: -71.61, province: 'San Antonio' },
+    'Cartagena': { lat: -33.69, lng: -71.6, province: 'San Antonio' },
+    'Quintero': { lat: -32.78, lng: -71.53, province: 'Valparaíso' },
+    'Puchuncaví': { lat: -32.89, lng: -71.52, province: 'Valparaíso' },
+    'La Calera': { lat: -32.79, lng: -71.19, province: 'Quillota' },
+    'Quillota': { lat: -32.88, lng: -71.25, province: 'Quillota' },
+    'Los Andes': { lat: -32.83, lng: -70.6, province: 'Los Andes' },
+    'San Felipe': { lat: -32.75, lng: -70.72, province: 'San Felipe' },
+    'Putaendo': { lat: -32.65, lng: -70.7, province: 'Los Andes' },
+    'Santa María': { lat: -32.76, lng: -70.68, province: 'Los Andes' },
+    'San Esteban': { lat: -32.78, lng: -70.55, province: 'Los Andes' },
+    'Calle Larga': { lat: -32.92, lng: -70.52, province: 'Los Andes' },
+    'Rinconada': { lat: -32.87, lng: -70.5, province: 'Los Andes' },
+    'Llaillay': { lat: -32.84, lng: -70.95, province: 'San Felipe' },
+    'Catemu': { lat: -32.89, lng: -71.0, province: 'San Felipe' },
+    'Panquehue': { lat: -32.82, lng: -70.8, province: 'San Felipe' },
+    'Reñaca': { lat: -32.975, lng: -71.546, province: 'Valparaíso' },
+    'Achupallas': { lat: -33.042, lng: -71.536, province: 'Valparaíso' },
+    'Miraflores': { lat: -32.99, lng: -71.537, province: 'Valparaíso' },
+    'Placilla': { lat: -33.07, lng: -71.59, province: 'Valparaíso' },
+  };
+
+  // Extraer comuna del título de la noticia
+  function extractCommuneFromTitle(title: string): string {
+    const lower = title.toLowerCase();
+    for (const comuna of Object.keys(COMUNA_COORDS)) {
+      if (lower.includes(comuna.toLowerCase())) return comuna;
+    }
+    // Buscar sectores conocidos
+    if (lower.includes('reñaca')) return 'Reñaca';
+    if (lower.includes('achupallas')) return 'Achupallas';
+    if (lower.includes('miraflores')) return 'Miraflores';
+    if (lower.includes('placilla')) return 'Placilla';
+    return 'Valparaíso'; // fallback
+  }
+
   let totalSaved = 0;
   for (const a of allAlerts.slice(0, 30)) {
     const externalId = `PRESS-${a.source}-${hoy}-${totalSaved}`;
@@ -136,6 +182,10 @@ export async function POST() {
       else if (kw.includes('rescate')) { category='RESCATE'; severity='ALERTA'; }
       else if (kw.includes('temporal')||kw.includes('lluvia')||kw.includes('nieve')) { category='METEO'; severity='AVISO'; }
 
+      // Extraer comuna del título y usar coordenadas reales
+      const commune = extractCommuneFromTitle(a.title);
+      const coords = COMUNA_COORDS[commune] ?? { lat: -33.024, lng: -71.55, province: 'Valparaíso' };
+
       await db.alert.create({
         data: {
           externalId,
@@ -144,12 +194,12 @@ export async function POST() {
           status: 'ACTIVA',
           title: a.title.substring(0, 200),
           description: `Noticia real de prensa regional (${a.source}). Palabras clave: ${a.keywords.join(', ')}. URL: ${a.url}`,
-          region: 'Valparaíso', province: 'Valparaíso', commune: 'Valparaíso',
-          latitude: -33.024, longitude: -71.55,
+          region: 'Valparaíso', province: coords.province, commune,
+          latitude: coords.lat, longitude: coords.lng,
           verificationStatus: 'verified',
-          verificationNote: `Noticia real de prensa regional (${a.source})`,
+          verificationNote: `Noticia real de prensa regional (${a.source}). Comuna: ${commune}.`,
           verificationConfidence: 0.85,
-          rawPayload: JSON.stringify({ source: a.source, url: a.url, keywords: a.keywords }),
+          rawPayload: JSON.stringify({ source: a.source, url: a.url, keywords: a.keywords, commune }),
         },
       });
       totalSaved++;
