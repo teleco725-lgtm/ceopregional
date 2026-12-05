@@ -409,6 +409,31 @@ class AlertEngine {
       this.scheduleNext(cfg.key);
     }
     console.log('[alert-engine] iniciado con', SOURCE_CONFIGS.length, 'fuentes');
+
+    // Escaneo automático de fuentes reales cada 5 minutos (sin crashear)
+    const autoScan = async () => {
+      try {
+        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
+        await fetch(`${baseUrl}/api/sources/scan-real`, { method: 'POST' });
+        console.log('[alert-engine] escaneo real automático completado');
+      } catch (e) {
+        // silencioso, no crashear
+      }
+    };
+    const autoScanPress = async () => {
+      try {
+        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
+        await fetch(`${baseUrl}/api/sources/scan-press`, { method: 'POST' });
+        console.log('[alert-engine] escaneo prensa automático completado');
+      } catch (e) {
+        // silencioso
+      }
+    };
+    // Primer escaneo después de 10s (esperar a que el server esté listo)
+    setTimeout(() => { void autoScan(); void autoScanPress(); }, 10000);
+    // Escaneos periódicos
+    setInterval(autoScan, 5 * 60 * 1000);     // cada 5 minutos
+    setInterval(autoScanPress, 10 * 60 * 1000); // cada 10 minutos
   }
 
   private scheduleNext(key: AlertSourceKey) {
