@@ -118,6 +118,62 @@ export async function POST() {
     } else { results.push({ source: 'SoyValparaiso', found: 0, saved: 0, error: 'No accesible' }); }
   } catch (e: any) { results.push({ source: 'SoyValparaiso', found: 0, saved: 0, error: String(e?.message ?? e) }); }
 
+  // === 3. Prensa Marga Marga ===
+  try {
+    const html = await fetchWithHeaders('https://prensamargamarga.cl/');
+    if (html) {
+      const headlines = extractHeadlines(html, 'https://prensamargamarga.cl');
+      let count = 0;
+      for (const h of headlines) {
+        const kw = isEmergencyNews(h.title);
+        if (kw.length > 0) { allAlerts.push({ source: 'PrensaMargaMarga', title: h.title, url: h.url, keywords: kw }); count++; }
+      }
+      results.push({ source: 'PrensaMargaMarga', found: count, saved: 0 });
+    } else { results.push({ source: 'PrensaMargaMarga', found: 0, saved: 0, error: 'No accesible' }); }
+  } catch (e: any) { results.push({ source: 'PrensaMargaMarga', found: 0, saved: 0, error: String(e?.message ?? e) }); }
+
+  // === 4. Aconcagua News ===
+  try {
+    const html = await fetchWithHeaders('https://aconcaguanews.cl/');
+    if (html) {
+      const headlines = extractHeadlines(html, 'https://aconcaguanews.cl');
+      let count = 0;
+      for (const h of headlines) {
+        const kw = isEmergencyNews(h.title);
+        if (kw.length > 0) { allAlerts.push({ source: 'AconcaguaNews', title: h.title, url: h.url, keywords: kw }); count++; }
+      }
+      results.push({ source: 'AconcaguaNews', found: count, saved: 0 });
+    } else { results.push({ source: 'AconcaguaNews', found: 0, saved: 0, error: 'No accesible' }); }
+  } catch (e: any) { results.push({ source: 'AconcaguaNews', found: 0, saved: 0, error: String(e?.message ?? e) }); }
+
+  // === 5. Aconcagua Al Día ===
+  try {
+    const html = await fetchWithHeaders('https://aconcaguaaldia.cl/');
+    if (html) {
+      const headlines = extractHeadlines(html, 'https://aconcaguaaldia.cl');
+      let count = 0;
+      for (const h of headlines) {
+        const kw = isEmergencyNews(h.title);
+        if (kw.length > 0) { allAlerts.push({ source: 'AconcaguaAlDia', title: h.title, url: h.url, keywords: kw }); count++; }
+      }
+      results.push({ source: 'AconcaguaAlDia', found: count, saved: 0 });
+    } else { results.push({ source: 'AconcaguaAlDia', found: 0, saved: 0, error: 'No accesible' }); }
+  } catch (e: any) { results.push({ source: 'AconcaguaAlDia', found: 0, saved: 0, error: String(e?.message ?? e) }); }
+
+  // === 6. Radio Aconcagua ===
+  try {
+    const html = await fetchWithHeaders('https://radioaconcagua.cl/');
+    if (html) {
+      const headlines = extractHeadlines(html, 'https://radioaconcagua.cl');
+      let count = 0;
+      for (const h of headlines) {
+        const kw = isEmergencyNews(h.title);
+        if (kw.length > 0) { allAlerts.push({ source: 'RadioAconcagua', title: h.title, url: h.url, keywords: kw }); count++; }
+      }
+      results.push({ source: 'RadioAconcagua', found: count, saved: 0 });
+    } else { results.push({ source: 'RadioAconcagua', found: 0, saved: 0, error: 'No accesible' }); }
+  } catch (e: any) { results.push({ source: 'RadioAconcagua', found: 0, saved: 0, error: String(e?.message ?? e) }); }
+
   // === Guardar en BD ===
   // Mapeo de comunas de Valparaíso con coordenadas reales
   const COMUNA_COORDS: Record<string, { lat: number; lng: number; province: string }> = {

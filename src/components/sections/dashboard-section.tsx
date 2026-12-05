@@ -12,6 +12,7 @@ const ChartsBlock = dynamic(() => import('@/components/charts-block').then(m => 
 const SourceStatusPanel = dynamic(() => import('@/components/source-status-panel').then(m => m.SourceStatusPanel), { loading: () => null })
 const RegionalFilterConsole = dynamic(() => import('@/components/regional-filter-console').then(m => m.RegionalFilterConsole), { loading: () => null })
 const ActiveIncidentsWidget = dynamic(() => import('@/components/active-incidents-widget').then(m => m.ActiveIncidentsWidget), { loading: () => null })
+const YoutubeLiveWidget = dynamic(() => import('@/components/youtube-live-widget').then(m => m.YoutubeLiveWidget), { loading: () => null })
 import dynamic from 'next/dynamic';
 import { Loader2, MapPin } from 'lucide-react';
 
@@ -137,6 +138,7 @@ export function DashboardSection({ onGoTo }: { onGoTo: (s: SectionKey) => void }
         {/* Sidebar derecho: estado de fuentes */}
         <div className="space-y-5">
           <SourceStatusPanel />
+          <YoutubeLiveWidget />
           <Card className="p-4 border-amber-200/60 bg-gradient-to-br from-amber-50 to-amber-50/30 dark:border-amber-700/40 dark:from-amber-950/30 dark:to-transparent">
             <p className="text-sm font-semibold text-foreground">¿Sabías que…?</p>
             <p className="mt-1 text-xs text-muted-foreground">
