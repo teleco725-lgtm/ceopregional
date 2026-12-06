@@ -83,3 +83,4 @@ Caddyfile
 mini-services/
 public/ver-auditoria.html
 public/*.pdf
+.github/
