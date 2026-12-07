@@ -51,6 +51,13 @@ export async function GET() {
       meta: error?.meta ? JSON.stringify(error.meta) : undefined,
       dbUrlSet: !!process.env.DATABASE_URL,
       dbUrlPrefix: process.env.DATABASE_URL ? process.env.DATABASE_URL.split('@')[0] + '@***' : 'NOT SET',
+      neonVars: {
+        POSTGRES_PRISMA_URL: !!process.env.POSTGRES_PRISMA_URL,
+        POSTGRES_URL: !!process.env.POSTGRES_URL,
+        DATABASE_URL_UNPOOLED: !!process.env.DATABASE_URL_UNPOOLED,
+        POSTGRES_URL_NON_POOLING: !!process.env.POSTGRES_URL_NON_POOLING,
+        PGHOST: process.env.PGHOST ?? 'NOT SET',
+      },
       vercel: process.env.VERCEL,
     }, { status: 500 });
   }
