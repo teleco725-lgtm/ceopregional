@@ -67,7 +67,8 @@ mini-services/*/*.log
 # Logs del alerts-service
 alerts-service.log
 # Config local (si se crea)
-config.local.*# Archivos pesados / innecesarios para deployment
+config.local.*
+# Archivos pesados / innecesarios para deployment
 upload/
 alerts-service-archived/
 mini-services/
@@ -83,4 +84,4 @@ Caddyfile
 mini-services/
 public/ver-auditoria.html
 public/*.pdf
-.github/
+

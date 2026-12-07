@@ -76,7 +76,7 @@ export function AppSidebar({
               connected ? 'bg-emerald-400/20 text-emerald-100' : 'bg-red-500/20 text-red-100'
             )}>
               <span className={cn('h-1.5 w-1.5 rounded-full', connected ? 'bg-emerald-300 animate-pulse' : 'bg-red-400')} />
-              {connected ? 'Conectado' : 'Reconectando'}
+              {connected ? 'Conectado' : 'Polling 20s'}
             </span>
           </div>
           <div className="flex items-center justify-between">

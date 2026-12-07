@@ -174,44 +174,75 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
   const clearLive = useCallback(() => setLiveAlerts([]), []);
 
   useEffect(() => {
-    // Conectar al proxy SSE del backend Next.js (mismo origen, mismo puerto).
-    // El backend mantiene internamente la conexión al alerts-service (mini-service
-    // puerto 3003) y reenvía las alertas vía Server-Sent Events.
-    //
-    // Ventajas sobre socket.io directo:
-    // - No requiere gateway Caddy ni CORS
-    // - El navegador mantiene la conexión SSE viva aunque la pestaña esté oculta
-    //   (no la frena como a los timers de polling)
-    // - Reconexion automática nativa del navegador
-    const es = new EventSource('/api/alerts/stream');
+    let es: EventSource | null = null;
+    let pollingTimer: ReturnType<typeof setInterval> | null = null;
+    let sseErrorCount = 0;
+    let disposed = false;
 
-    const onOpen = () => setConnected(true);
-    const onError = () => setConnected(false);
-    const onHello = () => setConnected(true);
-    const onSources = (e: MessageEvent) => {
-      try { setSources(JSON.parse(e.data) as SourceStatus[]); } catch {}
-    };
-    const onAlert = (e: MessageEvent) => {
-      try { handleNewAlert(JSON.parse(e.data) as Alert); } catch {}
+    const startPolling = () => {
+      if (pollingTimer) return;
+      setConnected(true); // mostrar "Conectado (actualización cada 20 s)"
+      const poll = async () => {
+        try {
+          const r = await fetch('/api/alerts?limit=30');
+          if (r.ok) {
+            const j = await r.json();
+            if (Array.isArray(j.alerts)) addHistoricalAlerts(j.alerts);
+          }
+          // Fuentes activas desde BD
+          const sr = await fetch('/api/alert-sources');
+          if (sr.ok) {
+            const sj = await sr.json();
+            if (Array.isArray(sj.sources)) setSources(sj.sources);
+          }
+        } catch { /* silencioso */ }
+      };
+      void poll();
+      pollingTimer = setInterval(poll, 20000);
     };
 
-    es.addEventListener('open', onOpen);
-    es.addEventListener('error', onError);
-    es.addEventListener('hello', onHello as EventListener);
-    es.addEventListener('sources:list', onSources as EventListener);
-    es.addEventListener('source:status', onSources as EventListener);
-    es.addEventListener('alert:new', onAlert as EventListener);
+    const stopPolling = () => {
+      if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+    };
+
+    const startSSE = () => {
+      es = new EventSource('/api/alerts/stream');
+
+      const onOpen = () => { sseErrorCount = 0; setConnected(true); };
+      const onError = () => {
+        setConnected(false);
+        sseErrorCount++;
+        if (sseErrorCount >= 2 && !disposed) {
+          // Tras 2 fallos seguidos, cambiar a polling
+          es?.close();
+          es = null;
+          startPolling();
+        }
+      };
+      const onHello = () => setConnected(true);
+      const onSources = (e: MessageEvent) => {
+        try { setSources(JSON.parse(e.data) as SourceStatus[]); } catch {}
+      };
+      const onAlert = (e: MessageEvent) => {
+        try { handleNewAlert(JSON.parse(e.data) as Alert); } catch {}
+      };
+
+      es.addEventListener('open', onOpen);
+      es.addEventListener('error', onError);
+      es.addEventListener('hello', onHello as EventListener);
+      es.addEventListener('sources:list', onSources as EventListener);
+      es.addEventListener('source:status', onSources as EventListener);
+      es.addEventListener('alert:new', onAlert as EventListener);
+    };
+
+    startSSE();
 
     return () => {
-      es.removeEventListener('open', onOpen);
-      es.removeEventListener('error', onError);
-      es.removeEventListener('hello', onHello as EventListener);
-      es.removeEventListener('sources:list', onSources as EventListener);
-      es.removeEventListener('source:status', onSources as EventListener);
-      es.removeEventListener('alert:new', onAlert as EventListener);
-      es.close();
+      disposed = true;
+      es?.close();
+      stopPolling();
     };
-  }, [handleNewAlert]);
+  }, [handleNewAlert, addHistoricalAlerts]);
 
   const value = useMemo<AlertContextValue>(
     () => ({

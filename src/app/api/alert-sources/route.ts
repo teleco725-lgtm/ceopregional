@@ -3,11 +3,21 @@ import { db } from '@/lib/db';
 import { getAlertEngine } from '@/lib/alert-engine';
 
 // GET /api/alert-sources
-// Devuelve el estado consolidado de las fuentes: la metadata "oficial" + estado en DB
+// Devuelve el estado consolidado de las fuentes: metadata + estado en DB.
+// Calcula "fuentes activas" desde la BD (última alerta reciente por fuente),
+// no desde la memoria del proceso (que no persiste en serverless).
 export async function GET() {
-  // Si no hay filas en AlertSource, devolvemos defaults
   const rows = await db.alertSource.findMany();
-  // Default sources si la DB está vacía
+
+  // Consultar última alerta por fuente (para determinar si está activa)
+  const recentThreshold = new Date(Date.now() - 24 * 60 * 60 * 1000); // últimas 24h
+  const recentBySource = await db.alert.groupBy({
+    by: ['source'],
+    _max: { createdAt: true },
+    where: { createdAt: { gte: recentThreshold } },
+  });
+  const recentMap = new Map(recentBySource.map((r) => [r.source, r._max.createdAt]));
+
   const DEFAULTS = [
     { id: 'SENAPRED', displayName: 'SENAPRED', category: 'official' },
     { id: 'SHOA', displayName: 'SHOA (Mareas y Oceanografía)', category: 'maritime' },
@@ -18,13 +28,15 @@ export async function GET() {
   ];
   const merged = DEFAULTS.map((d) => {
     const r = rows.find((x) => x.id === d.id);
+    const lastAlert = recentMap.get(d.id);
+    const isActive = !!lastAlert && (Date.now() - new Date(lastAlert).getTime()) < 24 * 60 * 60 * 1000;
     return {
       id: d.id,
       displayName: d.displayName,
       category: d.category,
       enabled: r?.enabled ?? true,
-      lastPoll: r?.lastPoll ?? null,
-      lastStatus: r?.lastStatus ?? 'UNKNOWN',
+      lastPoll: r?.lastPoll ?? lastAlert ?? null,
+      lastStatus: isActive ? 'OK' : (r?.lastStatus ?? 'UNKNOWN'),
       notes: r?.notes ?? null,
       endpoint: r?.endpoint ?? null,
       updatedAt: r?.updatedAt ?? null,

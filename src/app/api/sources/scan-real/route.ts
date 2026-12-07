@@ -116,7 +116,15 @@ const COMUNA_COORDS: Record<string, { lat: number; lng: number }> = {
   'Papudo': { lat: -32.5, lng: -71.45 },
 };
 
-export async function POST() {
+export async function POST(req: Request) {
+  // Validar CRON_SECRET en Vercel
+  if (process.env.CRON_SECRET) {
+    const auth = req.headers.get('authorization') ?? '';
+    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+  }
+
   const ahora = new Date();
   const hoyStr = ahora.toISOString().slice(0, 10);
   const results: { fuente: string; url: string; encontrados: number; guardados: number; estado: string }[] = [];

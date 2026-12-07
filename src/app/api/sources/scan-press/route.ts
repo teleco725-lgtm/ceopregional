@@ -59,7 +59,15 @@ function extractHeadlines(html: string, baseUrl: string): Array<{ title: string;
   return headlines;
 }
 
-export async function POST() {
+export async function POST(req: Request) {
+  // Validar CRON_SECRET en Vercel
+  if (process.env.CRON_SECRET) {
+    const auth = req.headers.get('authorization') ?? '';
+    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+  }
+
   const results: { source: string; found: number; saved: number; error?: string }[] = [];
   const allAlerts: Array<{ source: string; title: string; url: string; keywords: string[] }> = [];
   const hoy = new Date().toISOString().slice(0, 10);

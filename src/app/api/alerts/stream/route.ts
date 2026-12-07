@@ -2,6 +2,7 @@ import { getAlertEngine } from '@/lib/alert-engine';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 60; // Vercel: máximo 60s para funciones serverless
 
 // GET /api/alerts/stream
 // Server-Sent Events: stream de alertas en tiempo real.

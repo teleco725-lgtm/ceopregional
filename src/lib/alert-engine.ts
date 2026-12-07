@@ -405,35 +405,35 @@ class AlertEngine {
   start() {
     if (this.started) return;
     this.started = true;
+
+    // En Vercel (serverless) NO usar setInterval: los escaneos los dispara
+    // el workflow de GitHub Actions (scan-alertas.yml cada 10 min).
+    // Solo activar intervalos en desarrollo local.
+    const isVercel = process.env.VERCEL === '1';
+
     for (const cfg of SOURCE_CONFIGS) {
       this.scheduleNext(cfg.key);
     }
-    console.log('[alert-engine] iniciado con', SOURCE_CONFIGS.length, 'fuentes');
+    console.log('[alert-engine] iniciado con', SOURCE_CONFIGS.length, 'fuentes. Vercel:', isVercel);
 
-    // Escaneo automático de fuentes reales cada 5 minutos (sin crashear)
-    const autoScan = async () => {
-      try {
-        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
-        await fetch(`${baseUrl}/api/sources/scan-real`, { method: 'POST' });
-        console.log('[alert-engine] escaneo real automático completado');
-      } catch (e) {
-        // silencioso, no crashear
-      }
-    };
-    const autoScanPress = async () => {
-      try {
-        const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000';
-        await fetch(`${baseUrl}/api/sources/scan-press`, { method: 'POST' });
-        console.log('[alert-engine] escaneo prensa automático completado');
-      } catch (e) {
-        // silencioso
-      }
-    };
-    // Primer escaneo después de 10s (esperar a que el server esté listo)
-    setTimeout(() => { void autoScan(); void autoScanPress(); }, 10000);
-    // Escaneos periódicos
-    setInterval(autoScan, 5 * 60 * 1000);     // cada 5 minutos
-    setInterval(autoScanPress, 10 * 60 * 1000); // cada 10 minutos
+    if (!isVercel) {
+      // Escaneo automático solo en local (Vercel usa GitHub Actions)
+      const autoScan = async () => {
+        try {
+          await fetch('http://localhost:3000/api/sources/scan-real', { method: 'POST' });
+          console.log('[alert-engine] escaneo real automático completado');
+        } catch (e) { /* silencioso */ }
+      };
+      const autoScanPress = async () => {
+        try {
+          await fetch('http://localhost:3000/api/sources/scan-press', { method: 'POST' });
+          console.log('[alert-engine] escaneo prensa automático completado');
+        } catch (e) { /* silencioso */ }
+      };
+      setTimeout(() => { void autoScan(); void autoScanPress(); }, 10000);
+      setInterval(autoScan, 5 * 60 * 1000);
+      setInterval(autoScanPress, 10 * 60 * 1000);
+    }
   }
 
   private scheduleNext(key: AlertSourceKey) {
