@@ -58,10 +58,8 @@ export function DashboardSection({ onGoTo }: { onGoTo: (s: SectionKey) => void }
 
   return (
     <div className="space-y-5">
-      {/* KPIs */}
-      <div className="grid gap-4 lg:grid-cols-4">
-        <StatsCards />
-      </div>
+      {/* KPIs — a todo el ancho disponible */}
+      <StatsCards />
 
       {/* Widget de Incidentes Activos Reales (contraste: X activos de N registrados) */}
       <div className="grid gap-4 lg:grid-cols-3">

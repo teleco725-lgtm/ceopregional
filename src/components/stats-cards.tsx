@@ -56,15 +56,13 @@ export function StatsCards() {
       hint: stats.lastAlertAt ? `Última: ${timeAgo(stats.lastAlertAt)}` : 'Sin eventos',
       icon: BellRing,
       gradient: 'from-teal-500 to-teal-700',
-      text: 'text-white',
     },
     {
-      label: 'Activas últimas 24h',
+      label: 'Activas 24h',
       value: stats.activeLast24h,
       hint: 'En curso o sin cerrar',
       icon: Activity,
       gradient: 'from-amber-500 to-orange-600',
-      text: 'text-white',
     },
     {
       label: 'Alta severidad',
@@ -72,40 +70,38 @@ export function StatsCards() {
       hint: 'Emergencia / Catástrofe',
       icon: AlertTriangle,
       gradient: 'from-red-500 to-rose-700',
-      text: 'text-white',
     },
     {
-      label: 'Fichas de Registro de Operativo',
+      label: 'Fichas Operativo',
       value: stats.fichasCount,
       hint: `${stats.fichasAbiertas} abiertas`,
       icon: FileText,
       gradient: 'from-emerald-500 to-teal-700',
-      text: 'text-white',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (
           <Card
             key={i}
             className={cn(
-              'relative overflow-hidden border-0 bg-gradient-to-br p-5 shadow-lg',
-              c.gradient, c.text
+              'relative overflow-hidden border-0 bg-gradient-to-br p-5 shadow-lg text-white min-w-0',
+              c.gradient
             )}
           >
             <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full bg-white/15 blur-2xl" />
-            <div className="relative flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-white/80">
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-white/80 whitespace-normal leading-tight">
                   {c.label}
                 </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums">{c.value}</p>
-                <p className="mt-1 text-[11px] text-white/70">{c.hint}</p>
+                <p className="mt-2 text-4xl font-bold tabular-nums">{c.value}</p>
+                <p className="mt-1 text-[11px] text-white/70 whitespace-normal leading-tight">{c.hint}</p>
               </div>
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/20 backdrop-blur">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20 backdrop-blur">
                 <Icon className="h-5 w-5" />
               </span>
             </div>
