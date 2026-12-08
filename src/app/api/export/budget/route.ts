@@ -18,7 +18,7 @@ export async function GET() {
       resolve(new Response(Buffer.concat(chunks), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': 'attachment; filename="Presupuesto-y-Contrato-CEOP-Regional.pdf"',
+          'Content-Disposition': 'attachment; filename="Presupuesto-y-Contrato-COEP-Regional.pdf"',
         },
       }));
     });
@@ -37,7 +37,7 @@ export async function GET() {
     doc.rect(0, 170, W, 5).fill(BLUE.medium);
     doc.fillColor('#FFFFFF').fontSize(28).font('Helvetica-Bold').text('PRESUPUESTO', 55, 50, { align: 'center' });
     doc.fontSize(20).fillColor('#D6E4F0').text('Plan Básico — $8.000.000', 55, 85, { align: 'center' });
-    doc.fontSize(12).text('Sistema CEOP Regional — Centro de Operaciones de Emergencias', 55, 115, { align: 'center' });
+    doc.fontSize(12).text('Sistema COEP Regional — Centro de Operaciones de Emergencias', 55, 115, { align: 'center' });
     doc.fontSize(10).fillColor('#A0B4D0').text('VeltrixIntegra · Ecosistema Digital 360 · 2026', 55, 140, { align: 'center' });
 
     doc.moveDown(3);
@@ -98,7 +98,7 @@ export async function GET() {
     doc.rect(0, 170, W, 5).fill(BLUE.medium);
     doc.fillColor('#FFFFFF').fontSize(28).font('Helvetica-Bold').text('PRESUPUESTO', 55, 50, { align: 'center' });
     doc.fontSize(20).fillColor('#D6E4F0').text('Plan Full — $12.000.000', 55, 85, { align: 'center' });
-    doc.fontSize(12).text('Sistema CEOP Regional + Mantenimiento Anual + Capacitación', 55, 115, { align: 'center' });
+    doc.fontSize(12).text('Sistema COEP Regional + Mantenimiento Anual + Capacitación', 55, 115, { align: 'center' });
     doc.fontSize(10).fillColor('#A0B4D0').text('VeltrixIntegra · Ecosistema Digital 360 · 2026', 55, 140, { align: 'center' });
 
     doc.moveDown(3);
@@ -164,7 +164,7 @@ export async function GET() {
     doc.moveDown(3);
 
     h('CLÁUSULA PRIMERA: OBJETO');
-    p('VeltrixIntegra, representada por Claudio Urbina Vargas, se compromete a desarrollar, implementar y desplegar el sistema "CEOP Regional" — Centro de Operaciones de Emergencias para la Región de Valparaíso, de acuerdo con las especificaciones técnicas detalladas en el presupuesto adjunto.');
+    p('VeltrixIntegra, representada por Claudio Urbina Vargas, se compromete a desarrollar, implementar y desplegar el sistema "COEP Regional" — Centro de Operaciones de Emergencias para la Región de Valparaíso, de acuerdo con las especificaciones técnicas detalladas en el presupuesto adjunto.');
 
     h('CLÁUSULA SEGUNDA: MONTO');
     p('El monto total del contrato es de $8.000.000 (ocho millones de pesos chilenos), IVA incluido. Forma de pago: 50% ($4.000.000) al inicio del proyecto, 50% ($4.000.000) contra entrega del sistema funcionando.');
@@ -202,7 +202,7 @@ export async function GET() {
     doc.moveDown(3);
 
     h('CLÁUSULA PRIMERA: OBJETO');
-    p('VeltrixIntegra, representada por Claudio Urbina Vargas, se compromete a desarrollar, implementar, desplegar y mantener por el término de un año el sistema "CEOP Regional" — Centro de Operaciones de Emergencias para la Región de Valparaíso, con monitoreo basado en Inteligencia Artificial, servidor cloud dedicado y capacitación al personal.');
+    p('VeltrixIntegra, representada por Claudio Urbina Vargas, se compromete a desarrollar, implementar, desplegar y mantener por el término de un año el sistema "COEP Regional" — Centro de Operaciones de Emergencias para la Región de Valparaíso, con monitoreo basado en Inteligencia Artificial, servidor cloud dedicado y capacitación al personal.');
 
     h('CLÁUSULA SEGUNDA: MONTO');
     p('El monto total del contrato es de $12.000.000 (doce millones de pesos chilenos), IVA incluido. Forma de pago: 40% ($4.800.000) al inicio, 30% ($3.600.000) contra entrega, 30% ($3.600.000) a 60 días de la entrega.');

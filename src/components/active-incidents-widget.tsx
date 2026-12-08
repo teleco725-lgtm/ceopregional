@@ -159,7 +159,7 @@ export function ActiveIncidentsWidget() {
       <div className="relative mt-3 flex items-center justify-between border-t border-white/15 pt-2 text-[10px] text-teal-100/60">
         <span className="inline-flex items-center gap-1">
           <TrendingUp className="h-3 w-3" />
-          CEOP Regional · CODEM-VDM
+          COEP Regional · CODEM-VDM
         </span>
         <span className="inline-flex items-center gap-1">
           <Filter className="h-3 w-3" />

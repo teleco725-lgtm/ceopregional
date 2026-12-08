@@ -32,10 +32,10 @@ export function AppSidebar({
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-2">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 backdrop-blur overflow-hidden">
-            <img src="/favicon.svg" alt="CEOP Regional" className="h-8 w-8" />
+            <img src="/favicon.svg" alt="COEP Regional" className="h-8 w-8" />
           </div>
           <div>
-            <p className="text-sm font-bold leading-tight">CEOP Regional</p>
+            <p className="text-sm font-bold leading-tight">COEP Regional</p>
             <p className="text-[11px] text-teal-100/80 leading-tight">
               Centro de Operaciones de Emergencias
             </p>

@@ -61,7 +61,7 @@ function paso(num: number, texto: string) {
 export async function GET() {
   const doc = new Document({
     creator: 'VeltrixIntegra',
-    title: 'Manual de Uso — CEOP Regional',
+    title: 'Manual de Uso — COEP Regional',
     description: 'Manual sencillo para usuarios no técnicos',
     styles: { default: { document: { run: { font: 'Calibri', size: 24 } } } },
     sections: [{
@@ -83,7 +83,7 @@ export async function GET() {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 200 },
-          children: [new TextRun({ text: 'CEOP Regional', size: 44, bold: true, color: c(BLUE.dark) })],
+          children: [new TextRun({ text: 'COEP Regional', size: 44, bold: true, color: c(BLUE.dark) })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
@@ -247,7 +247,7 @@ export async function GET() {
   });
 
   const buffer = await Packer.toBuffer(doc);
-  const filename = 'Manual-de-Uso-CEOP-Regional_VeltrixIntegra.docx';
+  const filename = 'Manual-de-Uso-COEP-Regional_VeltrixIntegra.docx';
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

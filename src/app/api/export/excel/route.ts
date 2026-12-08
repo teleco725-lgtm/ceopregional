@@ -35,9 +35,9 @@ const CATEGORY_LABELS: Record<string, string> = {
 export async function GET() {
   const data = await gatherReportData();
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'CEOP Regional';
+  wb.creator = 'COEP Regional';
   wb.created = new Date();
-  wb.properties.title = 'Informe CEOP Regional';
+  wb.properties.title = 'Informe COEP Regional';
 
   // ---- Hoja 1: Portada / Resumen ----
   const s1 = wb.addWorksheet('Resumen', { properties: { tabColor: MUNI_COLORS.teal } });
@@ -53,7 +53,7 @@ export async function GET() {
 
   s1.mergeCells('A3:C3');
   const sub = s1.getCell('A3');
-  sub.value = 'Informe de monitoreo — CEOP Regional';
+  sub.value = 'Informe de monitoreo — COEP Regional';
   sub.font = { size: 12, italic: true, color: { argb: 'FFFFFFFF' } };
   sub.alignment = { vertical: 'middle', horizontal: 'center' };
   sub.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MUNI_COLORS.amberDark } };
@@ -264,7 +264,7 @@ export async function GET() {
 
   // Generar buffer
   const buffer = await wb.xlsx.writeBuffer();
-  const filename = `CEOP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const filename = `COEP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.xlsx`;
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

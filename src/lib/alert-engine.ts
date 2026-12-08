@@ -263,7 +263,7 @@ function genMuniDemes(): AlertPayload {
     latitude: loc.lat, longitude: loc.lng,
     rawPayload: {
       directorate: 'Dirección de Emergencia y Seguridad (DES)',
-      municipality: 'CEOP Regional',
+      municipality: 'COEP Regional',
       committee: 'Comité Comunal de Protección Civil',
       law: 'Ley 21.364 / DS 140',
     },

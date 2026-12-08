@@ -18,11 +18,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CEOP Regional — Centro de Operaciones de Emergencias",
+  title: "COEP Regional — Centro de Operaciones de Emergencias",
   description:
     "Dashboard regional de monitoreo de alertas multi-fuente para la Región de Valparaíso. Integra SENAPRED, CONAF COGRID, SHOA, Directemar, CBV2 Bomberos, Carabineros y radios comunitarias con notificaciones en tiempo real, mapa georreferenciado de catástrofes, fichas de registro de operativo y cumplimiento legal.",
   keywords: [
-    "CEOP Regional", "SENAPRED", "Viña del Mar", "Valparaíso", "CONAF", "COGRID",
+    "COEP Regional", "SENAPRED", "Viña del Mar", "Valparaíso", "CONAF", "COGRID",
     "SHOA", "Directemar", "Bomberos", "Carabineros", "Registro de Operativo", "Protección Civil",
     "Catástrofes", "Emergencias",
   ],
@@ -36,14 +36,14 @@ export const metadata: Metadata = {
     shortcut: "/favicon.svg",
   },
   openGraph: {
-    title: "CEOP Regional",
+    title: "COEP Regional",
     description: "Centro de Operaciones de Emergencias — Región de Valparaíso",
-    siteName: "CEOP Regional",
+    siteName: "COEP Regional",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CEOP Regional",
+    title: "COEP Regional",
     description: "Centro de Operaciones de Emergencias — Región de Valparaíso",
   },
 };

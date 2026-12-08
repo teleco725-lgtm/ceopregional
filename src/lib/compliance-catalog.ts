@@ -1,4 +1,4 @@
-// Catálogo único de las 11 normas de cumplimiento legal del CEOP Regional.
+// Catálogo único de las 11 normas de cumplimiento legal del COEP Regional.
 // Usado por: seed/route.ts, compliance-section.tsx, app-footer.tsx.
 
 export interface ComplianceEntry {

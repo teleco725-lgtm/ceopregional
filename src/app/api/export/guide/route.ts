@@ -43,8 +43,8 @@ function spacer() {
 export async function GET() {
   const doc = new Document({
     creator: 'VeltrixIntegra',
-    title: 'Guía Operativa CEOP Regional',
-    description: 'Instructivo del sistema CEOP Regional',
+    title: 'Guía Operativa COEP Regional',
+    description: 'Instructivo del sistema COEP Regional',
     styles: {
       default: {
         document: {
@@ -75,7 +75,7 @@ export async function GET() {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 200 },
-          children: [new TextRun({ text: 'CEOP Regional', size: 52, bold: true, color: c(MUNI_COLORS.tealDark) })],
+          children: [new TextRun({ text: 'COEP Regional', size: 52, bold: true, color: c(MUNI_COLORS.tealDark) })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
@@ -119,7 +119,7 @@ export async function GET() {
         // ===== 1. ¿Qué es este sistema? =====
         new Paragraph({ pageBreakBefore: true }),
         heading('1. ¿Qué es este sistema, en palabras simples?'),
-        para('El CEOP Regional es una pantalla digital que junta en un solo lugar los avisos de emergencia que emiten distintas instituciones de la Región de Valparaíso. En vez de tener abiertas ocho páginas web distintas o estar pendiente de varias radios a la vez, el operador abre esta plataforma y ve todo junto, ordenado por importancia y hora.'),
+        para('El COEP Regional es una pantalla digital que junta en un solo lugar los avisos de emergencia que emiten distintas instituciones de la Región de Valparaíso. En vez de tener abiertas ocho páginas web distintas o estar pendiente de varias radios a la vez, el operador abre esta plataforma y ve todo junto, ordenado por importancia y hora.'),
         para('Imagine una sala de control donde van llegando los partes de SENAPRED, CONAF, SHOA, Bomberos de Viña, Carabineros, la Dirección de Emergencia municipal, la Guardiamarina y los reportes ciudadanos de radioaficionados. Cada aviso aparece al instante, con un color según su gravedad y un punto en el mapa que muestra dónde pasó.'),
         para('Lo más útil del sistema es que separa lo verdadero de lo falso. Los avisos de fuentes oficiales llegan marcados como verificados, los reportes ciudadanos quedan pendientes de revisión, y los que no se logran confirmar se descartan solos cuando pasa el tiempo. Así la pantalla no se llena de ruido viejo.'),
 
@@ -190,7 +190,7 @@ export async function GET() {
 
         // ===== 8. Exportación =====
         heading('8. Cómo sacar la información en archivos'),
-        para('El botón "Exportar" del header permite bajar la información en cuatro formatos profesionales, todos con los colores de la CEOP Regional:'),
+        para('El botón "Exportar" del header permite bajar la información en cuatro formatos profesionales, todos con los colores de la COEP Regional:'),
         bullet('Excel (.xlsx) — un libro con 8 hojas: resumen, alertas detalladas, por fuente, por tipo, mareas, fichas de registro de operativo, cumplimiento legal y por comuna. Sirve para filtrar y ordenar datos.'),
         bullet('Word (.docx) — un informe ejecutivo con portada, cifras, análisis por fuente y tipo, mareas, fichas, marco legal y conclusiones. El texto está redactado para que se entienda sin tecnicismos.'),
         bullet('PowerPoint (.pptx) — una presentación de 10 láminas para mostrar en una reunión: portada, fuentes, cifras, resumen, gráficos de barras, tipos de eventos, mareas, fichas, marco legal y conclusiones.'),
@@ -219,7 +219,7 @@ export async function GET() {
 
         // ===== Cierre =====
         heading('11. En resumen'),
-        para('El CEOP Regional hace tres cosas bien: junta en una sola pantalla lo que antes estaba disperso en ocho lugares; separa lo verdadero de lo falso con tres capas de filtrado (fuente, contenido y tiempo); y deja exportar todo en formatos profesionales para informar a las autoridades.'),
+        para('El COEP Regional hace tres cosas bien: junta en una sola pantalla lo que antes estaba disperso en ocho lugares; separa lo verdadero de lo falso con tres capas de filtrado (fuente, contenido y tiempo); y deja exportar todo en formatos profesionales para informar a las autoridades.'),
         para('Si tiene dudas sobre cómo usar alguna función, revise las secciones de esta guía. Y si encuentra una alerta que debería ser falsa y el sistema no la marcó, use el botón "Verificar con fuentes reales" del mapa para forzar el análisis.'),
         spacer(),
 
@@ -244,7 +244,7 @@ export async function GET() {
   });
 
   const buffer = await Packer.toBuffer(doc);
-  const filename = 'Guia-Operativa-CEOP-Regional_VeltrixIntegra.docx';
+  const filename = 'Guia-Operativa-COEP-Regional_VeltrixIntegra.docx';
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

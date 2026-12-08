@@ -14,7 +14,7 @@ export async function GET() {
       resolve(new Response(Buffer.concat(chunks), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': 'attachment; filename="CEOP-Regional-Manual-v3.pdf"',
+          'Content-Disposition': 'attachment; filename="COEP-Regional-Manual-v3.pdf"',
         },
       }));
     });
@@ -29,7 +29,7 @@ export async function GET() {
     doc.rect(0, 0, W, 180).fill(BLUE.primary);
     doc.rect(0, 180, W, 5).fill(BLUE.medium);
     doc.fillColor('#FFFFFF').fontSize(13).font('Helvetica-Bold').text('2026', 55, 40, { align: 'center' });
-    doc.fontSize(40).text('CEOP Regional', 55, 65, { align: 'center' });
+    doc.fontSize(40).text('COEP Regional', 55, 65, { align: 'center' });
     doc.fontSize(14).fillColor('#D6E4F0').font('Helvetica').text('Manual de uso del sistema — Versión 3.0', 55, 120, { align: 'center' });
     doc.fontSize(11).text('Centro de Operaciones de Emergencias — Región de Valparaíso', 55, 145, { align: 'center' });
     doc.moveDown(4);
@@ -145,7 +145,7 @@ export async function GET() {
     bullet('Word (.docx) — informe ejecutivo con narrativa generada por IA.');
     bullet('PowerPoint (.pptx) — presentación de 10 láminas.');
     bullet('PDF — informe imprimible.');
-    bullet('Manual CEOP Regional (.pdf) — esta guía.');
+    bullet('Manual COEP Regional (.pdf) — esta guía.');
     bullet('Guía instructiva (.docx) — instructivo didáctico VeltrixIntegra.');
     bullet('Auditoría de ciberseguridad (.pdf) — informe de cumplimiento rev. 2.0.');
 
@@ -186,7 +186,7 @@ export async function GET() {
     for (let i = 0; i < pages; i++) {
       doc.switchToPage(i);
       doc.fillColor(BLUE.muted).fontSize(8).font('Helvetica-Oblique')
-        .text(`VeltrixIntegra  |  CEOP Regional Manual v3.0  |  Diciembre 2026  |  pág. ${i + 1}/${pages}`, 55, doc.page.height - 30, { align: 'center', width: W - 110 });
+        .text(`VeltrixIntegra  |  COEP Regional Manual v3.0  |  Diciembre 2026  |  pág. ${i + 1}/${pages}`, 55, doc.page.height - 30, { align: 'center', width: W - 110 });
     }
     doc.end();
   });

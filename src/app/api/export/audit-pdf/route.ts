@@ -14,7 +14,7 @@ export async function GET() {
       resolve(new Response(Buffer.concat(chunks), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': 'attachment; filename="Auditoria-Ciberseguridad-CEOP-Regional.pdf"',
+          'Content-Disposition': 'attachment; filename="Auditoria-Ciberseguridad-COEP-Regional.pdf"',
         },
       }));
     });
@@ -28,7 +28,7 @@ export async function GET() {
     doc.rect(0, 190, W, 6).fill(BLUE.medium);
     doc.fillColor('#FFFFFF').fontSize(38).font('Helvetica-Bold').text('Auditoría de', 60, 60, { align: 'center' });
     doc.fontSize(38).text('Ciberseguridad', 60, 95, { align: 'center' });
-    doc.fontSize(14).fillColor('#EAF2FB').font('Helvetica').text('Sistema CEOP Regional — Región de Valparaíso', 60, 145, { align: 'center' });
+    doc.fontSize(14).fillColor('#EAF2FB').font('Helvetica').text('Sistema COEP Regional — Región de Valparaíso', 60, 145, { align: 'center' });
     doc.moveDown(4);
     doc.fillColor(BLUE.dark).fontSize(20).font('Helvetica-Bold').text('Informe de Cumplimiento Legal — Revisión 2.0', { align: 'center' });
     doc.moveDown(0.5);
@@ -44,7 +44,7 @@ export async function GET() {
     // 1
     doc.addPage();
     h('1. ¿Qué es este documento?');
-    p('Este documento explica, en palabras simples, qué revisiones de seguridad se le hicieron al sistema CEOP Regional (la página de emergencias de la Región de Valparaíso) y qué se arregló. No usa lenguaje técnico: está pensado para que cualquier persona entienda qué se hizo y por qué importa.');
+    p('Este documento explica, en palabras simples, qué revisiones de seguridad se le hicieron al sistema COEP Regional (la página de emergencias de la Región de Valparaíso) y qué se arregló. No usa lenguaje técnico: está pensado para que cualquier persona entienda qué se hizo y por qué importa.');
     p('El sistema maneja información sensible: alertas de Bomberos, Carabineros, SHOA, cortes de luz y agua, y fichas con datos de personas afectadas en emergencias. Por eso es importante que esté seguro y cumpla con las leyes chilenas.');
     p('Esta es la revisión 2.0 de la auditoría, actualizada tras el despliegue en producción (Vercel + Neon) y la integración del sistema de escaneo automático con GitHub Actions.');
 
@@ -140,7 +140,7 @@ export async function GET() {
     // 7
     doc.moveDown(0.8);
     h('7. Conclusión');
-    p('Después de la segunda auditoría y las correcciones, el sistema CEOP Regional cumple al 100% con las leyes chilenas de ciberseguridad, protección de datos y gestión de emergencias. Los 8 problemas originales fueron corregidos, y 5 controles nuevos fueron implementados para el despliegue en producción.');
+    p('Después de la segunda auditoría y las correcciones, el sistema COEP Regional cumple al 100% con las leyes chilenas de ciberseguridad, protección de datos y gestión de emergencias. Los 8 problemas originales fueron corregidos, y 5 controles nuevos fueron implementados para el despliegue en producción.');
     p('El sistema ahora tiene las protecciones necesarias para funcionar de forma segura en producción: nadie puede entrar sin control, nadie puede saturar la página, nadie puede disparar escaneos sin autorización, los datos personales están protegidos y encriptados, todo lo que pasa queda registrado en un libro de novedades automático, y la infraestructura de Vercel + Neon + GitHub Actions proporciona seguridad de nivel empresarial.');
     p('Esto significa que el sistema está listo para operar como herramienta oficial de gestión de emergencias en la Región de Valparaíso, cumpliendo con las ordenanzas que la ley chilena exige.');
     doc.moveDown(1);
@@ -153,7 +153,7 @@ export async function GET() {
     for (let i = 0; i < pages; i++) {
       doc.switchToPage(i);
       doc.fillColor(BLUE.muted).fontSize(8).font('Helvetica-Oblique')
-        .text(`VeltrixIntegra  |  CEOP Regional  |  Auditoría Rev. 2.0  |  coepregionalvalpo.vercel.app  |  pág. ${i + 1}/${pages}`, 60, doc.page.height - 35, { align: 'center', width: W - 120 });
+        .text(`VeltrixIntegra  |  COEP Regional  |  Auditoría Rev. 2.0  |  coepregionalvalpo.vercel.app  |  pág. ${i + 1}/${pages}`, 60, doc.page.height - 35, { align: 'center', width: W - 120 });
     }
     doc.end();
   });

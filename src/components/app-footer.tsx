@@ -16,7 +16,7 @@ export function AppFooter() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-teal-600" />
-            <span className="font-semibold text-foreground">CEOP Regional</span>
+            <span className="font-semibold text-foreground">COEP Regional</span>
             <span className="hidden sm:inline">·</span>
             <span className="hidden sm:inline">
               Centro de Operaciones de Emergencias · Región de Valparaíso

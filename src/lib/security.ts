@@ -109,4 +109,4 @@ export function validateFibInput(body: any): { valid: boolean; errors: string[];
 export const RESTRICTED_ENTITIES = ['FibFicha'];
 export const DATA_PROTECTION_NOTE =
   'Los datos personales en fichas de registro de operativo están protegidos por la Ley 19.628. ' +
-  'Solo personal autorizado del CEOP puede acceder. Los reportes públicos anonimizan los datos.';
+  'Solo personal autorizado del COEP puede acceder. Los reportes públicos anonimizan los datos.';

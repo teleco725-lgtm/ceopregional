@@ -32,7 +32,7 @@ export async function GET() {
     doc.on('data', (b: Buffer) => chunks.push(b));
     doc.on('end', () => {
       const buffer = Buffer.concat(chunks);
-      const filename = `Informe-CEOP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.pdf`;
+      const filename = `Informe-COEP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.pdf`;
       resolve(new Response(buffer, {
         headers: {
           'Content-Type': 'application/pdf',
@@ -46,9 +46,9 @@ export async function GET() {
     doc.rect(0, 0, doc.page.width, 180).fill(c(MUNI_COLORS.teal));
     doc.rect(0, 180, doc.page.width, 8).fill(c(MUNI_COLORS.amber));
     doc.fillColor('#FFFFFF').fontSize(13).font('Helvetica-Bold')
-      .text('CEOP Regional', 60, 50, { width: doc.page.width - 120, align: 'center' });
+      .text('COEP Regional', 60, 50, { width: doc.page.width - 120, align: 'center' });
     doc.fontSize(32).text('Centro de Operaciones de Emergencias', 60, 80, { align: 'center' });
-    doc.fontSize(18).fillColor(c(MUNI_COLORS.cream)).text('CEOP Regional', 60, 130, { align: 'center' });
+    doc.fontSize(18).fillColor(c(MUNI_COLORS.cream)).text('COEP Regional', 60, 130, { align: 'center' });
 
     doc.moveDown(4);
     doc.fillColor(c(MUNI_COLORS.slate)).fontSize(13).font('Helvetica')
@@ -123,7 +123,7 @@ export async function GET() {
     for (let i = 0; i < pages; i++) {
       doc.switchToPage(i);
       doc.fillColor(c(MUNI_COLORS.slateLight)).fontSize(8).font('Helvetica-Oblique')
-        .text(`CEOP Regional · CEOP Regional · ${data.fecha} · pág. ${i + 1}/${pages}`, 60, doc.page.height - 40, { align: 'center' });
+        .text(`COEP Regional · COEP Regional · ${data.fecha} · pág. ${i + 1}/${pages}`, 60, doc.page.height - 40, { align: 'center' });
     }
 
     doc.end();

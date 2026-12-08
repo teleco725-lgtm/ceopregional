@@ -82,8 +82,8 @@ export async function GET() {
   const s = data.stats;
 
   const doc = new Document({
-    creator: 'CEOP Regional',
-    title: 'Informe CEOP Regional',
+    creator: 'COEP Regional',
+    title: 'Informe COEP Regional',
     description: 'Informe de monitoreo de emergencias',
     sections: [{
       properties: {
@@ -98,7 +98,7 @@ export async function GET() {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 200 },
-          children: [new TextRun({ text: 'CEOP Regional', size: 24, color: c(MUNI_COLORS.amberDark), bold: true })],
+          children: [new TextRun({ text: 'COEP Regional', size: 24, color: c(MUNI_COLORS.amberDark), bold: true })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
@@ -108,7 +108,7 @@ export async function GET() {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { after: 600 },
-          children: [new TextRun({ text: 'CEOP Regional', size: 36, color: c(MUNI_COLORS.tealDark) })],
+          children: [new TextRun({ text: 'COEP Regional', size: 36, color: c(MUNI_COLORS.tealDark) })],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
@@ -205,7 +205,7 @@ export async function GET() {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           children: [new TextRun({
-            text: `Informe generado el ${data.fecha} · CEOP Regional · CEOP Regional`,
+            text: `Informe generado el ${data.fecha} · COEP Regional · COEP Regional`,
             size: 16, italics: true, color: c(MUNI_COLORS.slateLight),
           })],
         }),
@@ -214,7 +214,7 @@ export async function GET() {
   });
 
   const buffer = await Packer.toBuffer(doc);
-  const filename = `Informe-CEOP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.docx`;
+  const filename = `Informe-COEP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.docx`;
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

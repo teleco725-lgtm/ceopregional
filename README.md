@@ -1,4 +1,4 @@
-# 🛡️ CEOP Regional — Centro de Operaciones de Emergencias
+# 🛡️ COEP Regional — Centro de Operaciones de Emergencias
 
 Dashboard regional de monitoreo de alertas multi-fuente para la **Región de Valparaíso, Chile**. Integra 8 fuentes oficiales y ciudadanas de alertas con notificaciones en tiempo real, mapa georreferenciado de catástrofes, fichas FIB y cumplimiento legal.
 
@@ -96,5 +96,5 @@ El sistema cumple con:
 
 ## 📄 Licencia
 
-© SENAPRED · CEOP Regional
+© SENAPRED · COEP Regional
 Desarrollo: **Veltrix Integral · Ecosistema Digital 360**

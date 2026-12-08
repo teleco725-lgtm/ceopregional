@@ -26,7 +26,7 @@ const FORMATS: { id: Fmt; label: string; desc: string; icon: typeof FileText; co
 
 // La guía instructiva es un formato aparte (no datos, sino documento pedagógico)
 
-const MANUAL = { id: 'manual-pdf' as const, label: 'Manual CEOP Regional (.pdf)', desc: 'Guía completa del sistema — VeltrixIntegra', icon: BookMarked, color: 'text-amber-700' };
+const MANUAL = { id: 'manual-pdf' as const, label: 'Manual COEP Regional (.pdf)', desc: 'Guía completa del sistema — VeltrixIntegra', icon: BookMarked, color: 'text-amber-700' };
 
 export function ExportMenu() {
   const [loading, setLoading] = useState<Fmt | 'manual-pdf' | null>(null);
@@ -40,7 +40,7 @@ export function ExportMenu() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const filename = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? `CEOP-${fmt}.${fmt === 'excel' ? 'xlsx' : fmt}`;
+      const filename = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? `COEP-${fmt}.${fmt === 'excel' ? 'xlsx' : fmt}`;
       a.download = filename;
       document.body.appendChild(a);
       a.click();

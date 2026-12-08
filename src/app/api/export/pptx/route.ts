@@ -25,8 +25,8 @@ export async function GET() {
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: 'WIDE', width: 13.33, height: 7.5 });
   pptx.layout = 'WIDE';
-  pptx.author = 'CEOP Regional';
-  pptx.title = 'Informe CEOP Regional';
+  pptx.author = 'COEP Regional';
+  pptx.title = 'Informe COEP Regional';
 
   // Slide 1: Portada
   const sl1 = pptx.addSlide();
@@ -34,9 +34,9 @@ export async function GET() {
   // Banda lateral teal
   sl1.addShape('rect', { x: 0, y: 0, w: 0.35, h: 7.5, fill: { color: teal } });
   sl1.addShape('rect', { x: 0.35, y: 0, w: 0.12, h: 7.5, fill: { color: amber } });
-  sl1.addText('CEOP Regional', { x: 0.8, y: 1.5, w: 11, h: 0.5, fontFace: 'Calibri', fontSize: 18, color: amber, bold: true });
+  sl1.addText('COEP Regional', { x: 0.8, y: 1.5, w: 11, h: 0.5, fontFace: 'Calibri', fontSize: 18, color: amber, bold: true });
   sl1.addText('Centro de Operaciones\nde Emergencias', { x: 0.8, y: 2.2, w: 11.5, h: 2.2, fontFace: 'Calibri', fontSize: 54, color: teal, bold: true, lineSpacingMultiple: 1.1 });
-  sl1.addText('CEOP Regional', { x: 0.8, y: 4.6, w: 11, h: 0.6, fontFace: 'Calibri', fontSize: 28, color: MUNI_COLORS.tealDark });
+  sl1.addText('COEP Regional', { x: 0.8, y: 4.6, w: 11, h: 0.6, fontFace: 'Calibri', fontSize: 28, color: MUNI_COLORS.tealDark });
   sl1.addText(`Informe de monitoreo · ${data.fecha}`, { x: 0.8, y: 5.5, w: 11, h: 0.4, fontFace: 'Calibri', fontSize: 16, color: MUNI_COLORS.slate });
   sl1.addText('Región de Valparaíso', { x: 0.8, y: 5.95, w: 11, h: 0.4, fontFace: 'Calibri', fontSize: 16, color: MUNI_COLORS.slate });
 
@@ -185,10 +185,10 @@ export async function GET() {
   sl10.addText('Conclusiones y próximos pasos', { x: 0.6, y: 0.2, w: 12, h: 0.6, fontFace: 'Calibri', fontSize: 28, color: 'FFFFFF', bold: true });
   sl10.addShape('roundRect', { x: 0.6, y: 1.3, w: 12.1, h: 5.6, fill: { color: 'FFFFFF' }, line: { color: teal, width: 1 }, rectRadius: 0.1 });
   sl10.addText(narrative.conclusiones, { x: 0.9, y: 1.5, w: 11.5, h: 5.2, fontSize: 16, color: MUNI_COLORS.black, valign: 'top', lineSpacingMultiple: 1.3 });
-  sl10.addText('CEOP Regional · CEOP Regional', { x: 0.6, y: 7.0, w: 12, h: 0.4, align: 'center', fontSize: 12, color: MUNI_COLORS.slateLight, italic: true });
+  sl10.addText('COEP Regional · COEP Regional', { x: 0.6, y: 7.0, w: 12, h: 0.4, align: 'center', fontSize: 12, color: MUNI_COLORS.slateLight, italic: true });
 
   const buffer = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer;
-  const filename = `Presentacion-CEOP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.pptx`;
+  const filename = `Presentacion-COEP-Vina-del-Mar_${new Date().toISOString().slice(0, 10)}.pptx`;
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',

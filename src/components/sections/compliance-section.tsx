@@ -216,7 +216,7 @@ export function ComplianceSection() {
             <p className="font-semibold text-foreground">Resguardo de datos personales</p>
             <p className="mt-1 text-muted-foreground">
               Los datos de víctimas y damnificados en fichas de registro de operativo se rigen por la <strong>Ley 19.628</strong>.
-              Solo personal autorizado del CEOP puede acceder; los registros se anonimizan para reportes públicos.
+              Solo personal autorizado del COEP puede acceder; los registros se anonimizan para reportes públicos.
               El sistema cumple con el <strong>Marco Nacional de Ciberseguridad (Ley 21.663)</strong> al ser
               considerado un servicio de importancia vital para emergencias.
             </p>
