@@ -33,6 +33,10 @@ const SECTION_TITLES: Record<SectionKey, { title: string; subtitle: string }> = 
     title: 'Cumplimiento legal',
     subtitle: 'SENAPRED · Protección de datos · Ciberseguridad',
   },
+  'ojo-aguila': {
+    title: 'Ojo de Águila',
+    subtitle: 'Transmisión en vivo — Proyecto Ojos de Águila Chile',
+  },
 };
 
 export function AppHeader({

@@ -1,6 +1,6 @@
 'use client';
 
-import { ShieldCheck, LayoutDashboard, Map as MapIcon, BellRing, FileText, Scale } from 'lucide-react';
+import { ShieldCheck, LayoutDashboard, Map as MapIcon, BellRing, FileText, Scale, Youtube } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAlerts } from '@/components/alert-context';
 import { SOURCE_META } from '@/lib/alert-types';
@@ -12,6 +12,7 @@ const NAV_ITEMS: Array<{ key: SectionKey; label: string; icon: React.ComponentTy
   { key: 'alertas', label: 'Alertas en vivo', icon: BellRing },
   { key: 'fib', label: 'Fichas de Registro de Operativo', icon: FileText },
   { key: 'cumplimiento', label: 'Cumplimiento legal', icon: Scale },
+  { key: 'ojo-aguila', label: 'Ojo de Águila', icon: Youtube },
 ];
 
 export function AppSidebar({

@@ -1,6 +1,7 @@
 'use client';
 
 import { ShieldCheck, Scale, FileText, Database, Mail, Building2 } from 'lucide-react';
+import { COMPLIANCE_COUNT } from '@/lib/compliance-catalog';
 
 /**
  * Footer sticky - empujado al fondo por min-h-screen flex-col en AppShell.
@@ -23,20 +24,21 @@ export function AppFooter() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 font-medium text-foreground cursor-pointer">
               <Scale className="h-3 w-3" />
-              Ley 21.364 SENAPRED
+              {COMPLIANCE_COUNT} normas cumplidas
             </span>
-            <span className="inline-flex items-center gap-1">
-              <FileText className="h-3 w-3" />
-              Ley 19.628 Datos
-            </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline-flex items-center gap-1">
               <ShieldCheck className="h-3 w-3" />
               Ley 21.663 Ciberseguridad
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="hidden sm:inline-flex items-center gap-1">
               <Database className="h-3 w-3" />
+              Ley 19.628 Datos
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1">
+              <FileText className="h-3 w-3" />
               DS 140 · Operativo
             </span>
           </div>

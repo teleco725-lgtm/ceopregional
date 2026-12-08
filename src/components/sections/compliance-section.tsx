@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { COMPLIANCE_CATALOG } from '@/lib/compliance-catalog';
 import {
   Scale, ShieldCheck, FileText, Lock, Database, Globe, RefreshCw,
   CheckCircle2, AlertTriangle, Circle, Loader2,
@@ -41,6 +42,7 @@ const LAW_ICON: Record<string, typeof Scale> = {
   'Política Nacional de Seguridad Escolar': ShieldCheck,
   'Política SENAPRED - Ficha de Emergencia': FileText,
   'Plan Regional Valparaíso': Scale,
+  'Resolución Exenta SEA': FileText,
 };
 
 export function ComplianceSection() {
@@ -53,9 +55,25 @@ export function ComplianceSection() {
       const r = await fetch('/api/compliance');
       if (r.ok) {
         const j = await r.json();
-        setItems(j.items ?? []);
+        const dbItems = j.items ?? [];
+        if (dbItems.length >= COMPLIANCE_CATALOG.length) {
+          setItems(dbItems);
+        } else {
+          // Fallback: usar catálogo estático con estado pendiente para los que faltan
+          const merged = COMPLIANCE_CATALOG.map(cat => {
+            const dbItem = dbItems.find((d: any) => d.law === cat.law && d.title === cat.title);
+            return dbItem ?? { ...cat, id: 'fallback-' + cat.law };
+          });
+          setItems(merged);
+        }
+      } else {
+        // Sin conexión a BD: usar catálogo estático
+        setItems(COMPLIANCE_CATALOG.map(c => ({ ...c, id: 'fallback-' + c.law })));
       }
-    } catch {}
+    } catch {
+      // Sin conexión: usar catálogo estático
+      setItems(COMPLIANCE_CATALOG.map(c => ({ ...c, id: 'fallback-' + c.law })));
+    }
     setLoading(false);
   };
 

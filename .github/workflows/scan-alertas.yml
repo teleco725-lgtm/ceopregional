@@ -14,10 +14,10 @@ jobs:
         run: |
           curl -fsS -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            https://ceopregional.vercel.app/api/sources/scan-real
+            ${{ vars.SITE_URL || 'https://coepregionalvalpo.vercel.app' }}/api/sources/scan-real
 
       - name: Scan press sources
         run: |
           curl -fsS -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            https://ceopregional.vercel.app/api/sources/scan-press
+            ${{ vars.SITE_URL || 'https://coepregionalvalpo.vercel.app' }}/api/sources/scan-press

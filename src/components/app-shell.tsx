@@ -9,6 +9,7 @@ import { MapSection } from '@/components/sections/map-section';
 import { AlertsSection } from '@/components/sections/alerts-section';
 import { FibSection } from '@/components/sections/fib-section';
 import { ComplianceSection } from '@/components/sections/compliance-section';
+import { OjoAguilaSection } from '@/components/sections/ojo-aguila-section';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,8 @@ export type SectionKey =
   | 'mapa'
   | 'alertas'
   | 'fib'
-  | 'cumplimiento';
+  | 'cumplimiento'
+  | 'ojo-aguila';
 
 export function AppShell() {
   const [section, setSection] = useState<SectionKey>('panel');
@@ -62,6 +64,7 @@ export function AppShell() {
           {section === 'alertas' && <AlertsSection />}
           {section === 'fib' && <FibSection />}
           {section === 'cumplimiento' && <ComplianceSection />}
+          {section === 'ojo-aguila' && <OjoAguilaSection />}
         </main>
       </div>
 
