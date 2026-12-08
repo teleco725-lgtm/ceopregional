@@ -32,14 +32,14 @@ export async function GET() {
     doc.moveDown(4);
     doc.fillColor(BLUE.dark).fontSize(20).font('Helvetica-Bold').text('Informe de Cumplimiento Legal — Revisión 2.0', { align: 'center' });
     doc.moveDown(0.5);
-    doc.fillColor(BLUE.muted).fontSize(12).font('Helvetica').text('Ley 21.663 · Ley 19.628 · Ley 21.364 · ISO 27001', { align: 'center' });
+    doc.fillColor(BLUE.muted).fontSize(12).font('Helvetica').text('Ley 21.663 · Ley 19.628 · Ley 21.364 · ISO 27001 · 11 normas · 13 controles', { align: 'center' });
     doc.moveDown(3);
     doc.roundedRect(120, doc.y, W - 240, 60, 8).fill(BLUE.dark);
     doc.fillColor('#FFFFFF').fontSize(28).font('Helvetica-Bold').text('100% CUMPLIMIENTO', W / 2, doc.y + 10, { align: 'center' });
-    doc.fontSize(12).font('Helvetica').text('13 de 13 controles legales verificados', W / 2, doc.y + 35, { align: 'center' });
+    doc.fontSize(12).font('Helvetica').text('13 de 13 controles · 11 normas verificadas', W / 2, doc.y + 35, { align: 'center' });
     doc.moveDown(4);
     doc.fillColor(BLUE.muted).fontSize(11).font('Helvetica-Oblique').text('VeltrixIntegra  |  Las Acacias 450 poniente paradero 12, Villa Alemana', { align: 'center' });
-    doc.text('veltrixintegra@gmail.com  |  Diciembre 2026', { align: 'center' });
+    doc.text('veltrixintegra@gmail.com  |  Diciembre 2026  |  Producción: coepregionalvalpo.vercel.app', { align: 'center' });
 
     // 1
     doc.addPage();
@@ -146,14 +146,14 @@ export async function GET() {
     doc.moveDown(1);
     doc.roundedRect(80, doc.y, W - 160, 50, 8).fill(BLUE.dark);
     doc.fillColor('#FFFFFF').fontSize(20).font('Helvetica-Bold').text('Resultado: 100% CUMPLIMIENTO', W / 2, doc.y + 10, { align: 'center' });
-    doc.fontSize(11).font('Helvetica').text('13 de 13 controles · 8 vulnerabilidades corregidas · 5 controles nuevos', W / 2, doc.y + 32, { align: 'center' });
+    doc.fontSize(11).font('Helvetica').text('13 de 13 controles · 8 vulnerabilidades corregidas · 5 controles nuevos · 11 normas', W / 2, doc.y + 32, { align: 'center' });
 
     // Pie
     const pages = doc.bufferedPageCount;
     for (let i = 0; i < pages; i++) {
       doc.switchToPage(i);
       doc.fillColor(BLUE.muted).fontSize(8).font('Helvetica-Oblique')
-        .text(`VeltrixIntegra  |  CEOP Regional  |  Auditoría de Ciberseguridad Rev. 2.0  |  pág. ${i + 1}/${pages}`, 60, doc.page.height - 35, { align: 'center', width: W - 120 });
+        .text(`VeltrixIntegra  |  CEOP Regional  |  Auditoría Rev. 2.0  |  coepregionalvalpo.vercel.app  |  pág. ${i + 1}/${pages}`, 60, doc.page.height - 35, { align: 'center', width: W - 120 });
     }
     doc.end();
   });
