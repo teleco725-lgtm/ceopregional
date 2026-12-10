@@ -41,7 +41,7 @@ export function NotificationPermissionGate() {
             Activa notificaciones nativas
           </p>
           <p className="text-xs text-muted-foreground">
-            Recibe alertas de SENAPRED, CONAF, SHOA, Bomberos y Carabineros aunque la pestaña esté inactiva.
+            Recibe alertas de SENAPRED, CONAF, SHOA, Bomberos y Carabineros con sonido y voz que lee cada alerta, aunque la pestaña esté inactiva.
           </p>
         </div>
         <div className="flex items-center gap-2">

@@ -142,6 +142,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
         body: `${srcMeta.label} · ${payload.sector ?? payload.commune}`,
         tag: key,
         requireInteraction: isHigh,
+        severity: payload.severity,
       });
     },
     [notifyIfHidden]
